@@ -141,6 +141,15 @@ public static partial class DenetimGorunumu
                                        newDocument?.RootElement.ValueKind == JsonValueKind.Array))
             return (MufredatDersDegisiklikleri(oldDocument?.RootElement, newDocument?.RootElement), null);
 
+        if (varlik == nameof(SohbetMesaji) &&
+            OkunmaDurumu(oldDocument?.RootElement) is { } oncekiOkunma &&
+            OkunmaDurumu(newDocument?.RootElement) is { } sonrakiOkunma)
+        {
+            return (oncekiOkunma == sonrakiOkunma
+                ? []
+                : [new("Mesajların okunma durumu", oncekiOkunma, sonrakiOkunma)], null);
+        }
+
         var oldValues = AlanlariOku(oldDocument?.RootElement, varlik);
         var newValues = AlanlariOku(newDocument?.RootElement, varlik);
         var changes = new List<DenetimDegisiklikModeli>();
@@ -176,6 +185,22 @@ public static partial class DenetimGorunumu
             if (before != after) changes.Add(new("Değer", before, after));
         }
         return (changes, string.IsNullOrWhiteSpace(reason) || reason == "—" ? null : reason);
+    }
+
+    private static string? OkunmaDurumu(JsonElement? snapshot)
+    {
+        if (snapshot is not { ValueKind: JsonValueKind.Array } rows || rows.GetArrayLength() == 0) return null;
+
+        var okunan = 0;
+        foreach (var row in rows.EnumerateArray())
+        {
+            if (row.ValueKind != JsonValueKind.Object || !row.TryGetProperty("OkunmaAni", out var okunma)) return null;
+            if (okunma.ValueKind == JsonValueKind.String && okunma.TryGetDateTimeOffset(out _)) okunan++;
+            else if (okunma.ValueKind != JsonValueKind.Null) return null;
+        }
+
+        var okunmayan = rows.GetArrayLength() - okunan;
+        return $"{okunan} okundu, {okunmayan} okunmadı";
     }
 
     private static string DersKodlariniOku(Dictionary<string, JsonElement> alanlar, string alan)

@@ -161,6 +161,18 @@ public sealed class NihaiKabulAkisiTests(NihaiKabulSqlFixture fixture)
         Assert.Equal("Örnek düzeltme", gerekce);
     }
 
+    [Fact]
+    public void DenetimGorunumu_MesajSayisiAyniKalsaDaOkunmaDegisikliginiGosterir()
+    {
+        const string before = """[{"Id":"00000000-0000-0000-0000-000000000001","OkunmaAni":null}]""";
+        const string after = """[{"Id":"00000000-0000-0000-0000-000000000001","OkunmaAni":"2026-12-02T12:00:00Z"}]""";
+
+        var change = Assert.Single(DenetimGorunumu.DegisiklikleriOku(before, after, nameof(SohbetMesaji)).Degisiklikler);
+        Assert.Equal("Mesajların okunma durumu", change.Alan);
+        Assert.Equal("0 okundu, 1 okunmadı", change.Onceki);
+        Assert.Equal("1 okundu, 0 okunmadı", change.Sonraki);
+    }
+
     [YalitilmisSqlFact]
     public async Task UcBaslikliNihaiKabulAkisi_YalitilmisSqlUzerindeGecer()
     {
