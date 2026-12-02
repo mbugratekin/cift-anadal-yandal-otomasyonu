@@ -1,7 +1,9 @@
 using System.Globalization;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using CapYandal.Web.Data.Entities;
 using CapYandal.Web.Models;
+using CapYandal.Web.Services.Gano;
 
 namespace CapYandal.Web.Services.Denetim;
 
@@ -74,7 +76,11 @@ public static partial class DenetimGorunumu
         ["KisiselEpostaDogrula"] = "Kişisel e-posta doğrulandı",
         ["OturumGiris"] = "Oturum açıldı",
         ["OturumCikis"] = "Oturum kapatıldı",
-        ["GirisTalebi"] = "Giriş denemesi kaydedildi"
+        ["GirisTalebi"] = "Giriş denemesi kaydedildi",
+        ["ProtokolAta"] = "Program protokolü atandı",
+        ["ParolaSifirlamaTalebi"] = "Parola sıfırlama istendi",
+        ["DonemEkle"] = "Akademik dönem eklendi",
+        ["Seçmeli ders kontenjanı güncellendi"] = "Seçmeli ders kontenjanı güncellendi"
     };
 
     private static readonly IReadOnlyDictionary<string, string> AlanAdlari = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
@@ -91,7 +97,16 @@ public static partial class DenetimGorunumu
         ["OturumAcik"] = "Oturum açık", ["TalepAlindi"] = "Talep alındı",
         ["KisiselEposta"] = "Kişisel e-posta", ["BekleyenKisiselEposta"] = "Doğrulanmayı bekleyen kişisel e-posta",
         ["KisiselEpostaOnayliMi"] = "Kişisel e-posta doğrulandı", ["KisiselSurumNo"] = "Belge sürümü",
-        ["KisiselTur"] = "Belge türü", ["YenilemeGerekcesi"] = "Yenileme gerekçesi"
+        ["KisiselTur"] = "Belge türü", ["YenilemeGerekcesi"] = "Yenileme gerekçesi",
+        ["SurumNo"] = "Sürüm", ["Surum"] = "Sürüm", ["Kurallar"] = "Kurallar", ["SayisalKurallar"] = "Sayısal kurallar",
+        ["ToplamAkts"] = "Toplam AKTS", ["Dayanak"] = "Dayanak", ["Ortak"] = "Ortak kontenjan",
+        ["Cap"] = "ÇAP kontenjanı", ["YanDal"] = "Yan Dal kontenjanı", ["DersKodu"] = "Ders kodu",
+        ["KabulAkademikYilBaslangici"] = "Kabul yılı", ["KabulYariyili"] = "Kabul yarıyılı",
+        ["KaynakAnaDal"] = "Kaynak ana dal", ["HedefBolum"] = "Hedef bölüm", ["SonKarar"] = "Program kararı",
+        ["SilindiMi"] = "İptal edildi", ["ParolaYenilendiMi"] = "Parola yenilendi",
+        ["ParolaDegisikligiZorunlu"] = "Parola değişikliği zorunlu", ["GeciciParolaVarMi"] = "Geçici parola",
+        ["Tarih"] = "Tarih", ["BoyutBayt"] = "Boyut (bayt)", ["OgrenciNo"] = "Öğrenci numarası",
+        ["Soyad"] = "Soyad", ["Email"] = "Kurumsal e-posta", ["EmailConfirmed"] = "E-posta doğrulandı"
     };
 
     private static readonly HashSet<string> TeknikAlanlar = new(StringComparer.OrdinalIgnoreCase)
@@ -111,6 +126,10 @@ public static partial class DenetimGorunumu
         "EkBelgeIstegi" => "Belge isteği", "AkademikKosulSurumu" => "Akademik şartlar", "DersSablonu" or "Mufredat" => "Müfredat",
         "SohbetMesaji" => "Sohbet", "DersKayitKapisi" => "Ders kayıt dönemi", "Oturum" => "Oturum", "GuvenlikTalebi" => "Güvenlik talebi",
         "KisiselBelgeSerisi" => "Öğrenci belgesi", "UygulamaKullanicisi" => "Kullanıcı hesabı",
+        "ProgramProtokolu" => "Program protokolü", "SecmeliKontenjan" => "Seçmeli ders kontenjanı",
+        "KaynakAnaDal" => "Kaynak ana dal", "Donem" => "Akademik dönem",
+        "PersonelGorusmeBilgisi" => "Görüşme bilgileri", "PersonelGorevAtama" => "Personel görevi",
+        "KullaniciFotografi" => "Profil fotoğrafı", "GenelBelgeTanimi" => "Genel belge",
         _ => KelimelereAyir().Replace(value, " $1").Trim()
     };
 
@@ -118,14 +137,31 @@ public static partial class DenetimGorunumu
     {
         using var oldDocument = BelgeyiAc(onceki);
         using var newDocument = BelgeyiAc(sonraki);
+        if (varlik == "DersSablonu" && (oldDocument?.RootElement.ValueKind == JsonValueKind.Array ||
+                                       newDocument?.RootElement.ValueKind == JsonValueKind.Array))
+            return (MufredatDersDegisiklikleri(oldDocument?.RootElement, newDocument?.RootElement), null);
+
         var oldValues = AlanlariOku(oldDocument?.RootElement, varlik);
         var newValues = AlanlariOku(newDocument?.RootElement, varlik);
+        var changes = new List<DenetimDegisiklikModeli>();
+        if (varlik == nameof(AkademikKosulSurumu))
+        {
+            AkademikKuralDegisiklikleri(oldValues, newValues, "Kurallar", changes);
+            AkademikKuralDegisiklikleri(oldValues, newValues, "SayisalKurallar", changes);
+        }
+        if (varlik is nameof(DersSecimi) or nameof(DersDuzeltmeTalebi))
+        {
+            var alan = varlik == nameof(DersSecimi) ? "Kalemler" : "Dersler";
+            var oncekiDersler = DersKodlariniOku(oldValues, alan);
+            var sonrakiDersler = DersKodlariniOku(newValues, alan);
+            if (oncekiDersler != sonrakiDersler)
+                changes.Add(new("Ders kodları", oncekiDersler, sonrakiDersler));
+        }
         JsonElement? reasonValue = newValues.TryGetValue("Gerekce", out var reasonElement) ? reasonElement
             : newValues.TryGetValue("KararGerekcesi", out var decisionReason) ? decisionReason : null;
         var reason = Deger(reasonValue);
         var keys = oldValues.Keys.Concat(newValues.Keys).Where(k => !TeknikAlanMi(k) && k is not ("Gerekce" or "KararGerekcesi"))
             .Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(k => k, StringComparer.OrdinalIgnoreCase);
-        var changes = new List<DenetimDegisiklikModeli>();
         foreach (var key in keys)
         {
             var oldValue = oldValues.GetValueOrDefault(key); var newValue = newValues.GetValueOrDefault(key);
@@ -142,9 +178,121 @@ public static partial class DenetimGorunumu
         return (changes, string.IsNullOrWhiteSpace(reason) || reason == "—" ? null : reason);
     }
 
+    private static string DersKodlariniOku(Dictionary<string, JsonElement> alanlar, string alan)
+    {
+        if (!alanlar.Remove(alan, out var liste) || liste.ValueKind != JsonValueKind.Array) return "—";
+        var kodlar = new SortedSet<string>(StringComparer.Ordinal);
+        foreach (var satir in liste.EnumerateArray())
+            if (satir.ValueKind == JsonValueKind.Object &&
+                (!satir.TryGetProperty("IptalAni", out var iptal) || iptal.ValueKind == JsonValueKind.Null) &&
+                satir.TryGetProperty("DersKoduKopyasi", out var kod) &&
+                kod.ValueKind == JsonValueKind.String && kod.GetString() is { Length: > 0 } metin)
+                kodlar.Add(metin);
+        return kodlar.Count == 0 ? "—" : string.Join(", ", kodlar);
+    }
+
+    private static void AkademikKuralDegisiklikleri(Dictionary<string, JsonElement> onceki, Dictionary<string, JsonElement> sonraki,
+        string dizi, List<DenetimDegisiklikModeli> degisiklikler)
+    {
+        var sayisal = dizi == "SayisalKurallar";
+
+        Dictionary<string, JsonElement> KurallariCikar(Dictionary<string, JsonElement> alanlar)
+        {
+            var kurallar = new Dictionary<string, JsonElement>();
+            if (!alanlar.Remove(dizi, out var array) || array.ValueKind != JsonValueKind.Array) return kurallar;
+            foreach (var kural in array.EnumerateArray().Where(x => x.ValueKind == JsonValueKind.Object))
+            {
+                var kimlik = sayisal ? $"{Alan(kural, "Olcut")}/{Alan(kural, "MufredatId")}" :
+                    Alan(kural, "KuralKimligi").ToString();
+                if (!string.IsNullOrEmpty(kimlik)) kurallar.TryAdd(kimlik, kural);
+            }
+            return kurallar;
+        }
+
+        static JsonElement Alan(JsonElement kural, string ad) =>
+            kural.ValueKind == JsonValueKind.Object && kural.TryGetProperty(ad, out var deger) ? deger : default;
+
+        var eski = KurallariCikar(onceki);
+        var yeni = KurallariCikar(sonraki);
+        var alanlar = sayisal
+            ? new (string Anahtar, string Ad)[] { ("AltSinir", "Alt sınır"), ("UstSinir", "Üst sınır"), ("Dayanak", "Dayanak") }
+            : new (string Anahtar, string Ad)[]
+            {
+                ("NormalEsik", "Normal eşik"), ("AltEsik", "Alt eşik"), ("ReferansDegeri", "Referans değer"),
+                ("IzinSayisi", "İzin sayısı"), ("ArdisikDonemSayisi", "Ardışık dönem sayısı"),
+                ("Aciklama", "Açıklama ve dayanak"), ("EtkinMi", "Etkin")
+            };
+
+        var sira = 0;
+        foreach (var kimlik in eski.Keys.Union(yeni.Keys))
+        {
+            sira++;
+            var oncekiKural = eski.GetValueOrDefault(kimlik);
+            var sonrakiKural = yeni.GetValueOrDefault(kimlik);
+            var kural = sonrakiKural.ValueKind == JsonValueKind.Undefined ? oncekiKural : sonrakiKural;
+            var olcut = Alan(kural, "Olcut");
+            var baslik = sayisal && olcut.ValueKind == JsonValueKind.Number && olcut.TryGetInt32(out var no)
+                ? SayisalKuralKurali.Ad((SayisalOlcut)no)
+                : $"GANO kuralı {sira}";
+            if (sayisal && Alan(kural, "MufredatId").ValueKind == JsonValueKind.String)
+                baslik += $" (müfredat kuralı {sira})";
+
+            foreach (var (anahtar, ad) in alanlar)
+            {
+                var once = Deger(Alan(oncekiKural, anahtar));
+                var sonra = Deger(Alan(sonrakiKural, anahtar));
+                if (once != sonra) degisiklikler.Add(new($"{baslik} · {ad}", once, sonra));
+            }
+        }
+    }
+
+    private static List<DenetimDegisiklikModeli> MufredatDersDegisiklikleri(JsonElement? onceki, JsonElement? sonraki)
+    {
+        static Dictionary<Guid, JsonElement> Dersler(JsonElement? snapshot)
+        {
+            var dersler = new Dictionary<Guid, JsonElement>();
+            if (snapshot is not { ValueKind: JsonValueKind.Array } array) return dersler;
+            foreach (var ders in array.EnumerateArray())
+                if (ders.ValueKind == JsonValueKind.Object && ders.TryGetProperty("DersId", out var id) &&
+                    id.ValueKind == JsonValueKind.String && id.TryGetGuid(out var kimlik))
+                    dersler.TryAdd(kimlik, ders);
+            return dersler;
+        }
+
+        static string Alan(JsonElement ders, string ad)
+        {
+            if (ders.ValueKind != JsonValueKind.Object || !ders.TryGetProperty(ad, out var deger)) return "—";
+            if (ad == "Tur" && deger.ValueKind == JsonValueKind.Number && deger.TryGetInt32(out var tur))
+                return tur switch { 1 => "Teknik seçmeli", 2 => "Sosyal seçmeli", 3 => "Zorunlu", _ => Deger(deger) };
+            return AnlamliDeger(ad, deger, null);
+        }
+
+        var eski = Dersler(onceki);
+        var yeni = Dersler(sonraki);
+        var alanlar = new (string Anahtar, string Baslik)[]
+        {
+            ("Kod", "Ders kodu"), ("Ad", "Ders adı"), ("Kredi", "Kredi"), ("Akts", "AKTS"),
+            ("MufredatYariyili", "Yarıyıl"), ("Tur", "Ders türü"), ("EtkinMi", "Katalogda etkin")
+        };
+        var sonuc = new List<DenetimDegisiklikModeli>();
+        foreach (var kimlik in eski.Keys.Union(yeni.Keys))
+        {
+            var eskiDers = eski.GetValueOrDefault(kimlik);
+            var yeniDers = yeni.GetValueOrDefault(kimlik);
+            var kod = Alan(yeniDers.ValueKind == JsonValueKind.Undefined ? eskiDers : yeniDers, "Kod");
+            foreach (var (anahtar, baslik) in alanlar)
+            {
+                var eskiDeger = Alan(eskiDers, anahtar);
+                var yeniDeger = Alan(yeniDers, anahtar);
+                if (eskiDeger != yeniDeger) sonuc.Add(new($"{kod} · {baslik}", eskiDeger, yeniDeger));
+            }
+        }
+        return sonuc;
+    }
+
     public static Guid? ProgramKimligi(string varlik, string anahtar, string? onceki, string? sonraki)
     {
-        if (varlik == "OgrenciProgrami" && Guid.TryParse(anahtar, out var direct)) return direct;
+        if (varlik is nameof(OgrenciProgrami) or nameof(ProgramProtokolu) && Guid.TryParse(anahtar, out var direct)) return direct;
         if (anahtar.Contains('/') && Guid.TryParse(anahtar.Split('/')[0], out var composite)) return composite;
         return JsonGuid(sonraki, "ProgramId") ?? JsonGuid(onceki, "ProgramId");
     }
@@ -155,10 +303,15 @@ public static partial class DenetimGorunumu
         if (root is not { ValueKind: JsonValueKind.Object } value) return result;
         foreach (var property in value.EnumerateObject()) result[property.Name] = property.Value.Clone();
         // Eski not kaydı düz, yeni kayıt Deneme/Surum zarfındadır; iki taraf aynı alanlarla karşılaştırılır.
-        if (varlik == "DersDenemesi")
-            foreach (var key in new[] { "Deneme", "Surum" })
-                if (value.TryGetProperty(key, out var nested) && nested.ValueKind == JsonValueKind.Object)
-                    foreach (var property in nested.EnumerateObject()) result[property.Name] = property.Value.Clone();
+        var nestedKeys = varlik switch
+        {
+            nameof(DersDenemesi) => new[] { "Deneme", "Surum" },
+            nameof(DersSecimi) => new[] { "Liste" },
+            _ => Array.Empty<string>()
+        };
+        foreach (var key in nestedKeys)
+            if (value.TryGetProperty(key, out var nested) && nested.ValueKind == JsonValueKind.Object)
+                foreach (var property in nested.EnumerateObject()) result[property.Name] = property.Value.Clone();
         return result;
     }
 
@@ -200,7 +353,7 @@ public static partial class DenetimGorunumu
             return number switch { 1 => "Öğrenci", 2 => "Koordinatör", 3 => "Geçmiş ders ve notlar", _ => Deger(value) };
         if (entity == "OgrenciProgrami" && key == "SonKarar")
             return number switch { 1 => "Mezuniyet", 2 => "Sertifika", 3 => "Kayıt kapatma", _ => Deger(value) };
-        if (entity == "Donem" && key == "Yariyil")
+        if ((entity == "Donem" && key == "Yariyil") || key == "KabulYariyili")
             return number switch { 1 => "Güz", 2 => "Bahar", _ => Deger(value) };
         if (entity == "ProgramDonemIzni" && key is "Baslangic" or "Bitis" && number >= 4 && number <= 19997)
         {

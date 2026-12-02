@@ -1,19 +1,19 @@
 namespace CapYandal.Web.Services.Belgeler;
 
-// Mevcut testlerde transaction sınırını gözleyen isteğe bağlı kanca.
-// Üretimde bağlı tarayıcı yoktur; antivirüs veya tam PDF çözümlemesi yapılmaz.
 public interface IBelgeZararliIcerikTaramasi
 {
     Task TaraAsync(string yol, CancellationToken iptal);
 }
 
-public sealed class BelgeIcerikDenetimi(IBelgeZararliIcerikTaramasi? tarayici = null)
+public sealed class BelgeIcerikDenetimi(IBelgeZararliIcerikTaramasi? tarayici = null, bool taramaZorunlu = false)
 {
     public Task DogrulaAsync(string yol, CancellationToken iptal)
     {
         iptal.ThrowIfCancellationRequested();
         if (!Path.IsPathFullyQualified(yol) || !File.Exists(yol))
             throw new InvalidDataException("Denetlenecek dosya bulunamadı.");
-        return tarayici?.TaraAsync(yol, iptal) ?? Task.CompletedTask;
+        if (tarayici is not null) return tarayici.TaraAsync(yol, iptal);
+        if (taramaZorunlu) throw new IOException("Belge güvenlik denetimi şu anda yapılamıyor.");
+        return Task.CompletedTask;
     }
 }

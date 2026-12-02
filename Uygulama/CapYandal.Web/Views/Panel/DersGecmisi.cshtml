@@ -1,4 +1,4 @@
-﻿@model IReadOnlyList<KeyValuePair<string,CapYandal.Web.Models.DersPanelListesi>>
+@model IReadOnlyList<KeyValuePair<string,CapYandal.Web.Models.DersPanelListesi>>
 @using CapYandal.Web.Data.Entities
 @using CapYandal.Web.Models
 @using CapYandal.Web.Security
@@ -12,6 +12,7 @@
 }
 <section class="panel-content">
     <h1>Not Takibi</h1>
+    @if (ViewData["SecilenOgrenci"] is string ogrenci) { <p><strong>@ogrenci</strong></p> }
     @if(coordinator) { <p><a class="student-back" asp-action="DersNotTakibi">Öğrenci listesine geri dön</a></p> }
     @if(User.IsInRole(UygulamaRolleri.Ogrenci) && !Model.Any(p => p.Value.Denemeler?.Any(g => g.Duzenlenebilir) == true)) {
         <p role="status">Not girişi, önceki dönemlerin onaylanmış ders listelerinde açılır. İçinde bulunduğunuz dönemin notları henüz girilemez; onaylanmış notlar değiştirilemez.</p>
@@ -29,12 +30,16 @@
     }
     @if(Model.Count==0) {<p>Henüz ders kaydı yok.</p>}
     @if(ViewData["DersIlerlemesi"] is CapYandal.Web.Models.DersIlerlemeModeli progress) {
-        <table class="program-information course-history-totals"><caption class="visually-hidden">Tamamlanan ve kalan ders toplamları</caption><thead><tr><th>Durum</th><th>Ders sayısı</th><th>Kredi</th><th>AKTS</th></tr></thead><tbody>
+        <table class="program-information course-history-totals"><caption>Onaylı kişisel ders listelerinin toplamı</caption><thead><tr><th>Durum</th><th>Ders sayısı</th><th>Kredi</th><th>AKTS</th></tr></thead><tbody>
         <tr><th scope="row">Tamamlanan</th><td>@progress.TamamlananSayisi</td><td>@(progress.TamamlananKredi?.ToString("0.##",CultureInfo.GetCultureInfo("tr-TR")) ?? "Belirsiz")</td><td>@(progress.TamamlananAkts?.ToString("0.##",CultureInfo.GetCultureInfo("tr-TR")) ?? "Belirsiz")</td></tr>
         <tr><th scope="row">Henüz tamamlanmayan</th><td>@progress.KalanSayisi</td><td>@(progress.KalanKredi?.ToString("0.##",CultureInfo.GetCultureInfo("tr-TR")) ?? "Belirsiz")</td><td>@(progress.KalanAkts?.ToString("0.##",CultureInfo.GetCultureInfo("tr-TR")) ?? "Belirsiz")</td></tr>
         </tbody></table>
     }
     </div>
+    @if (ViewData["DersIlerlemesi"] is DersIlerlemeModeli { Protokol: { } protokol })
+    {
+        <partial name="_ProtokolIlerlemesi" model="protokol" />
+    }
     @if(User.IsInRole(CapYandal.Web.Security.UygulamaRolleri.Koordinator) && ViewData["GecmisProgramId"] is Guid historyProgram) { <partial name="_GecmisDersAktarimi" model="historyProgram" /> }
 </section>
-@section Scripts {<script src="~/js/ders-denemesi.js" asp-append-version="true" defer></script><script src="~/js/gecmis-ders-aktarimi.js" asp-append-version="true" defer></script>}
+@section Scripts {<script src="~/js/ders-denemesi.js" asp-append-version="true" defer></script><script src="~/js/gecmis-ders-aktarimi.js" asp-append-version="true" defer></script><script src="~/js/protokol-atama.js" asp-append-version="true" defer></script>}

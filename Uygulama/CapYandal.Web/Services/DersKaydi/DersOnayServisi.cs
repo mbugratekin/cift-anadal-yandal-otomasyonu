@@ -10,7 +10,7 @@ using Microsoft.EntityFrameworkCore.Storage;
 
 namespace CapYandal.Web.Services.DersKaydi;
 
-public enum DersOnaySonucu { Basarili, Gecersiz, IzinYok, Bulunamadi, Cakisma, Basarisiz }
+public enum DersOnaySonucu { Basarili, Gecersiz, IzinYok, Bulunamadi, Cakisma, Basarisiz, YerKalmadi }
 public sealed record DersOnayGirdisi(Guid ListeId, string? Surum, DersSecimiDurumu Karar = DersSecimiDurumu.Onaylandi, string? Gerekce = null, bool GeriAl = false, bool Mazeretli = false);
 
 // Koordinatör yalnız açık ders kayıt döneminde liste kararı verebilir.
@@ -80,6 +80,12 @@ public sealed partial class DersOnayServisi(AppDbContext db, UserManager<Uygulam
                 db.Attach(list); written.Add(list);
                 var now = clock.GetUtcNow();
                 var items = await db.DersSecimKalemleri.AsNoTracking().Where(x => x.ListeId == list.Id).ToListAsync(ct);
+                if (input.Karar == DersSecimiDurumu.Onaylandi && !list.GecmisAktarimiMi)
+                {
+                    var kontenjan = await SecmeliKontenjanOkuma.OkuAsync(db, list.DonemId, list.ProgramId, ct);
+                    if (items.Any(k => k.IptalAni == null && k.TurKopyasi is DersTuru.Teknik or DersTuru.Sosyal &&
+                        kontenjan.Dolu(k.DersKoduKopyasi, program!.Tur))) return DersOnaySonucu.YerKalmadi;
+                }
                 if (await DersListeSurumKaydi.EskiyiKoruAsync(db, list, items, actorId, now, ct) is { } oldCopy) written.Add(oldCopy);
                 list.OgrenciKilidi |= list.Durum is DersSecimiDurumu.Onaylandi or DersSecimiDurumu.IptalEdildi || input.Karar is DersSecimiDurumu.Onaylandi or DersSecimiDurumu.IptalEdildi;
                 list.Durum = input.Karar; list.OnaylayanKullaniciId = actorId; list.OnayAni = now;

@@ -72,12 +72,38 @@ document.querySelectorAll(".course-list-block").forEach(block => {
     let timer, busy = false, uncertain = false;
     const searchStatus = dialog?.querySelector(".course-search-status");
     const options = Array.from(dialog?.querySelectorAll("[data-option-id]") ?? []);
-    dialog?.querySelector('.course-code-search input')?.addEventListener('input', event => {
-        const term = event.target.value.trim().toLocaleLowerCase('tr-TR');
-        options.forEach(row => { row.hidden = !`${row.querySelector('.course-code').textContent} ${row.cells[1].textContent}`.toLocaleLowerCase('tr-TR').includes(term); });
-    });
-    if (searchStatus) searchStatus.textContent = options.length ? "" : "Seçilebilecek ders bulunamadı.";
-    function openPicker() { refresh(); dialog?.showModal(); }
+    const secilemeyen = new Set();
+    const search = dialog?.querySelector('.course-code-search input');
+    function filterOptions(ids) {
+        const term = search?.value.trim().toLocaleLowerCase('tr-TR') ?? "";
+        for (const row of options) {
+            const text = `${row.querySelector('.course-code').textContent} ${row.cells[1].textContent}`.toLocaleLowerCase('tr-TR');
+            row.hidden = !text.includes(term) || secilemeyen.has(row.dataset.optionId) && !ids.includes(row.dataset.optionId);
+        }
+        if (searchStatus) searchStatus.textContent = options.some(row => !row.hidden) ? "" : "Seçilebilecek ders bulunamadı.";
+    }
+    search?.addEventListener('input', () => filterOptions(selected()));
+    for (const row of options) if (row.hidden) secilemeyen.add(row.dataset.optionId);
+    let kontrolEdiliyor = false;
+    async function openPicker() {
+        if (kontrolEdiliyor || !dialog) return;
+        if (dialog.dataset.uygunlukUrl) {
+            kontrolEdiliyor = true;
+            try {
+                const response = await fetch(dialog.dataset.uygunlukUrl, { credentials: "same-origin", cache: "no-store" });
+                if (!response.ok || response.redirected) throw new Error();
+                const uygun = new Set(await response.json());
+                secilemeyen.clear();
+                options.forEach(row => { if (!uygun.has(row.dataset.optionId)) secilemeyen.add(row.dataset.optionId); });
+            } catch {
+                message("Derslerin güncel durumu alınamadı. Seçimleriniz korunuyor. Ders Seç ile tekrar deneyin.", true);
+                return;
+            } finally { kontrolEdiliyor = false; }
+        }
+        if (busy) return;
+        refresh();
+        dialog.showModal();
+    }
     let backdropPress = false;
     const outsidePicker = event => {
         const bounds = dialog.getBoundingClientRect();
@@ -109,10 +135,12 @@ document.querySelectorAll(".course-list-block").forEach(block => {
             row.classList.toggle("course-chosen", chosen);
             const replacementLimit=requestedCorrections.length>0 && ids.filter(id=>!fixedCourses.includes(id)&&!requestedCorrections.includes(id)).length>=requestedCorrections.length;
             button.disabled = busy || chosen && fixedCourses.includes(row.dataset.optionId) || !chosen && (requestedCorrections.includes(row.dataset.optionId)||replacementLimit);
+            if (!chosen && secilemeyen.has(row.dataset.optionId)) { button.disabled = true; row.hidden = true; }
             button.textContent = chosen ? "−" : "+";
             button.setAttribute("aria-pressed", String(chosen));
             button.setAttribute("aria-label", `${row.cells[1].textContent.trim()} dersini ${chosen ? "çıkar" : "ekle"}`);
         });
+        filterOptions(ids);
         if (approval) approval.disabled = busy || initialApprovalDisabled || ids.slice().sort().join() !== original.map(r => r.dataset.dersId).sort().join();
     }
     block.addEventListener("click", event => {
@@ -121,7 +149,7 @@ document.querySelectorAll(".course-list-block").forEach(block => {
         if (button.classList.contains("course-close")) dialog?.close();
         if (button.classList.contains("course-add")) {
             const id = button.closest("tr").dataset.optionId;
-            if (fixedCourses.includes(id) || !selected().includes(id) && requestedCorrections.includes(id)) return;
+            if (fixedCourses.includes(id) || !selected().includes(id) && (requestedCorrections.includes(id) || secilemeyen.has(id))) return;
             if(requestedCorrections.length && !selected().includes(id) && selected().filter(value=>!fixedCourses.includes(value)&&!requestedCorrections.includes(value)).length>=requestedCorrections.length)return;
             if (selected().includes(id)) {
                 Array.from(tbody.children).find(row => row.dataset.dersId === id)?.remove();
@@ -158,6 +186,21 @@ document.querySelectorAll(".course-list-block").forEach(block => {
         try {
             const response = await fetch(command.action, { method: "POST", body: data, credentials: "same-origin", headers: { "X-Requested-With": "XMLHttpRequest" } });
             if (response.ok && response.redirected) { window.location.assign(response.url); return; }
+            if (response.status === 409 && response.headers?.get("content-type")?.includes("application/json")) {
+                const conflict = await response.json();
+                if (Array.isArray(conflict.secilemeyenDersler)) {
+                    const names = [];
+                    for (const id of conflict.secilemeyenDersler) {
+                        secilemeyen.add(id);
+                        const row = Array.from(tbody.rows).find(item => item.dataset.dersId === id);
+                        const status = row?.querySelector(".course-row-status");
+                        if (status) status.textContent = "Dersi değiştirin";
+                        if (row) names.push(row.cells[1].textContent.trim());
+                    }
+                    message("Liste gönderilmedi. Artık seçilemeyen dersleri değiştirin: " + names.join(", ") + ". Diğer seçimleriniz ekranda korunuyor.", true);
+                    return;
+                }
+            }
             const text = await response.text();
             // 5xx/bağlantı hatasında sunucu işlemi tamamlamış olabilir; başarısız varsayıp tekrar göndermeyin.
             uncertain = response.status >= 500 || response.ok;

@@ -7,6 +7,7 @@
     // Onay takipte pasif öğrenciler listelenmez; yalnız aktif programlar işlem bekleyen sırasıyla gösterilir.
     var gosterilenListeler = selection ? panel.Listeler.ToArray() : panel.Listeler.Where(x => x.ProgramAktifMi).ToArray();
     var siraliListeler = gosterilenListeler.OrderBy(x => x.Onayli ? 2 : x.ListeId.HasValue ? 0 : 1).ThenBy(x => x.Ogrenci).ToArray(); }
+@if (coordinator && !selection) { <p><a asp-controller="SecmeliKontenjan" asp-action="Index">Seçmeli ders kontenjanları</a></p> }
 <section class="panel-content student-programs course-workspace @(Model.OgrenciMi && !selection ? "student-approval-results" : null)" aria-labelledby="ders-basligi">
     <h1 id="ders-basligi" class="visually-hidden">@(selection ? "Ders Kaydı" : "Onay Takip")</h1>
     @if(TempData["DersGonderildi"] is string sent) { <p class="success-notice" role="status">@sent</p> }
@@ -63,14 +64,15 @@
                     </div>
                     <div class="course-actions"><button type="submit" class="text-button course-save">@(coordinator ? (!panel.KayitAcik ? "Mazeretli Kaydı Onayla" : "Kaydet ve onayla") : "Onaya gönder")</button>@if(coordinator) { <button type="button" class="course-reset text-button">Vazgeç</button> }</div>
                 </form>
-                <dialog class="course-picker" aria-labelledby="secim-@entry.ProgramId">
+                <dialog class="course-picker" aria-labelledby="secim-@entry.ProgramId"
+                    data-uygunluk-url="@(Model.OgrenciMi ? Url.Action("Secilebilir", "Ders", new { programId = entry.ProgramId, yil = panel.Yil, yariyil = panel.Yariyil }) : null)">
                     <h2 id="secim-@entry.ProgramId" class="visually-hidden">Ders seçimi</h2>
                     <label class="course-code-search">Ders kodu veya adıyla ara<input type="search" maxlength="128" autocomplete="off" /></label>
                     <p id="ders-sonuc-@entry.ProgramId" class="course-search-status" role="status"></p>
                     <div class="profile-table-scroll"><table class="program-information"><thead><tr><th>Ders Kodu / Ders Türü</th><th>Ders Adı</th><th>Kredi</th><th>AKTS</th><th>Yarıyıl</th><th>Seç</th></tr></thead><tbody>
                     @foreach(var course in entry.Secenekler)
                     {
-                        <tr data-option-id="@course.DersId" data-semester-band="@(course.Yariyil % 2 == 1 ? "odd" : "even")"><td><span class="course-code">@course.Kod</span> <span class="course-kind">@(course.Tur switch { 1 => "Teknik seçmeli", 2 => "Sosyal seçmeli", 3 => "Zorunlu", _ => "Bilgi yok" })</span></td><td>@course.Ad</td><td>@course.Kredi</td><td>@course.Akts</td><td>@course.Yariyil</td><td><button type="button" class="course-add text-button" aria-label="@course.Ad dersini ekle">+</button></td></tr>
+                        <tr data-option-id="@course.DersId" data-semester-band="@(course.Yariyil % 2 == 1 ? "odd" : "even")" hidden="@(!course.Alinabilir && !entry.Kalemler.Any(k => k.DersId == course.DersId))"><td><span class="course-code">@course.Kod</span> <span class="course-kind">@(course.Tur switch { 1 => "Teknik seçmeli", 2 => "Sosyal seçmeli", 3 => "Zorunlu", _ => "Bilgi yok" })</span></td><td>@course.Ad</td><td>@course.Kredi</td><td>@course.Akts</td><td>@course.Yariyil</td><td><button type="button" class="course-add text-button" aria-label="@course.Ad dersini ekle">+</button></td></tr>
                     }
                     </tbody></table></div>
                     @foreach(var course in entry.Secenekler) { var templateRow = new DersSatirModel(course, true, false, !coordinator, Model.OgrenciMi ? string.Empty : "Henüz gönderilmedi"); <template data-course-id="@course.DersId"><partial name="_DersSatiri" model="templateRow" /></template> }
@@ -90,6 +92,10 @@
             {
                 <partial name="_DersListesiTablosu" model="new DersTabloModel(entry.Kalemler, false, entry.Onayli, entry.ListeId.HasValue, durumMetni, entry.DuzeltilecekDersler)" />
                 @if(entry.ListeId is null && selection) { <p class="course-note">@(panel.KayitAcik ? "Atanmış müfredatınızı koordinatörünüz kontrol etmelidir." : "Ders kaydı kapalı.")</p> }
+            }
+            @if (!selection && entry.Form01Uygun)
+            {
+                <p><a class="primary-button" asp-controller="DersKayitFormu" asp-action="Form01" asp-route-listeId="@entry.ListeId">FORM01 – Ders Kayıt Formunu indir</a></p>
             }
             @if(entry.ListeId.HasValue)
             {

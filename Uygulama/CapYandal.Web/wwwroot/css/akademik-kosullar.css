@@ -178,6 +178,7 @@
 .academic-page .curriculum-summary-table { width:100%; border-collapse:collapse; }
 .academic-page .curriculum-summary-table :is(th,td) { border:1px solid #153165; padding:.5rem .6rem; text-align:left; }
 .academic-page .curriculum-summary-table thead th { background:#153165; color:#fff; }
+.application-page .academic-page .curriculum-summary-table :is(th,td):nth-child(3) { width:8rem; }
 .academic-page .curriculum-summary-table tr[hidden] { display:none; }
 .academic-page .source-departments .deactivate-action,.academic-page .common-curriculum-form input[name=EtkinMi][value=false]~button { color:#b91c1c; }
 .academic-page .rules-toolbar .rule-add { background:#153165; color:#fff; border:0!important; min-height:34px; padding:.35rem .65rem; font:inherit; font-size:.9rem; font-weight:400; }

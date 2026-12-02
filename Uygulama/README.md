@@ -1,0 +1,59 @@
+# Çift Anadal ve Yan Dal Öğrenci Takip Sistemi
+
+Selçuk Üniversitesi Teknoloji Fakültesi Bilgisayar Mühendisliği Bölümü için kabul edilmiş ÇAP ve Yan Dal öğrencilerinin dönem, ders, not ve belge takibi. Koordinatör işlem yapar, bölüm başkanı izler, öğrenci kendi programındaki kayıtları görür ve yazma izni olan alanları kullanır.
+
+## Kurulum
+
+1. Windows'ta .NET 10 SDK, SQL Server ve PowerShell bulundurun. `global.json`, projede kullanılan SDK sürümünü belirtir.
+2. `CapYandal.slnx` dosyasının bulunduğu dizinde paketleri ve EF Core aracını yükleyin. Uygulamayı Release olarak derleyin.
+
+   ```powershell
+   dotnet restore CapYandal.slnx
+   dotnet tool restore
+   dotnet build CapYandal.slnx -c Release --no-restore
+   ```
+
+3. Yeni bir **yerel ve sentetik** veritabanında şemayı kurun. Örnekteki veritabanı adını, kullanılmadığını kontrol ettiğiniz yerel adla değiştirin. SQL Server'da veritabanı oluşturma ve şema güncelleme izinleri gerekir. `Depolama__KokDizin` için yalnızca bu kurulumun kullanacağı yazılabilir bir dizin seçin.
+
+   ```powershell
+   $env:ASPNETCORE_ENVIRONMENT = 'Development'
+   $env:ConnectionStrings__CapYandal = 'Server=lpc:localhost;Database=CapYandal_YeniYerelDeneme;Integrated Security=true;TrustServerCertificate=true'
+   $env:Depolama__KokDizin = Join-Path (Get-Location) 'App_Data'
+   $env:EpostaGonderimi__Etkin = 'false'
+   dotnet ef database update --project CapYandal.Web --startup-project CapYandal.Web --configuration Release --no-build
+   dotnet dev-certs https --trust
+   dotnet run --project CapYandal.Web -c Release --no-build --no-launch-profile --urls 'https://localhost:7399'
+   ```
+
+4. Uygulamayı tarayıcıda `https://localhost:7399` adresinde açın. Şema kurulumu kullanıcı hesabı veya örnek belge oluşturmaz. Üç rolle manuel sunum için yetkili kişinin hazırladığı sentetik gösterim veritabanı ve ona ait belge deposu gerekir. Koordinatör, uygulamada sonraki öğrenci hesaplarını açar. Hesap bilgileri kaynak paketinin dışında tutulur.
+
+## Kabul testleri
+
+`dotnet test CapYandal.slnx -c Release` komutu çözümdeki testleri çalıştırır. Üç rolü ve gerçek SQL davranışını kapsayan kabul senaryosu için, yerel varsayılan SQL Server örneğine Windows kimliğiyle bağlanabilen ve veritabanı oluşturma, yedekleme, geri yükleme ve kaldırma izni olan bir test hesabıyla çalıştırın.
+
+```powershell
+$env:CAPYANDAL_SQL_TESTLERI = '1'
+$env:ConnectionStrings__CapYandal = 'Server=lpc:localhost;Database=CapYandal_Kabul_SadeceFixture;Integrated Security=true;TrustServerCertificate=true;Connect Timeout=2'
+$env:EpostaGonderimi__Etkin = 'false'
+$env:Depolama__KokDizin = Join-Path ([IO.Path]::GetTempPath()) ('CapYandal_Kabul_Depolama_' + [guid]::NewGuid().ToString('N'))
+dotnet test CapYandal.slnx -c Release
+```
+
+Kabul komutlarını ayrı bir PowerShell oturumunda çalıştırın. Örnekteki bağlantı yalnız uygulamanın başlatma ayarıdır. SQL senaryosu her çalışmada kendi benzersiz geçici veritabanını açar, uygulama bağlantısını bu veritabanına yönlendirir ve test bitince onu kaldırır. Bu komuttaki dosya taraması senaryoları kontrollü test yanıtları kullanır. Gerçek tarama motoruyla yapılan ayrı yerel doğrulamanın kapsamı Tasarım Açıklaması’nda kayıtlıdır. Mimari, veri modeli ve doğrulama kapsamı [Tasarım Açıklaması](TASARIM_ACIKLAMASI.md) dosyasındadır.
+
+## Sunum akışı
+
+1. Koordinatör olarak sentetik bir öğrenci kaydı ile kabul dönemi ve protokolünü gösterin.
+2. Öğrenci olarak kendi ders ve belge kaydını onaya gönderin. Koordinatör olarak inceleyip onaylayın ve öğrencide düzenlemenin kilitlendiğini gösterin.
+3. Bölüm başkanı olarak aynı öğrencinin durumunu ve işlem geçmişini görüntüleyin.
+4. Ayrı gösterim verisinde dayanak maddesiyle bir akademik koşul sürümü kaydedin. Yeni kontrolün uyarısını ve eski kontrolün bağlı kaldığı sürümü gösterin. Güvenlik kontrollerini ve doğrulama kapsamını Tasarım Açıklaması üzerinden anlatın.
+
+## Yayın hazırlığı
+
+- Yayın ortamına HTTPS, ayrı SQL bağlantısı ve web kökünden ayrı, kalıcı bir `Depolama__KokDizin` verin. Uygulama başlangıçta belge ve oturum anahtarı dizinlerinin web köküyle örtüşmediğini ve sembolik bağlantı veya bağlantı noktası kullanmadığını denetler. Depo izinlerini uygulamanın hizmet hesabıyla sınırlandırın. Veritabanı ve bu dizin birlikte yedeklenir. Şema güncellemesi uygulama açılışında kendiliğinden çalışmaz.
+- Dosya taraması için sunucu üzerinde yerel ClamAV servisi ve `BelgeTaramasi__ClamAvPort` ayarı gerekir. Staging ve Production, temiz tarama sonucu alamazsa yeni dosyayı kaydetmez. Kullanılacak ortamda belge yükleme ve indirme akışını yayın öncesi doğrulayın.
+- Teslim e-postasındaki üç hesabın girişini ve doğru rol ekranına ulaştığını doğrulayın. Kaynak paketi ve erişim bilgileri yetkili alıcıyla proje teslim kanalından paylaşılır. Sunum öncesi son kontrol, canlı adreste normal kullanım akışlarıyla yapılır.
+
+## Yalıtılmış ortamda son doğrulama
+
+Windows Server ve SQL Server üzerinde çevrimdışı kurulan teslim adayının Release derlemesi sıfır uyarı ve sıfır hata ile tamamlandı. Kabul paketindeki 36 testin tamamı geçti. Ayrı pasif HTTPS kontrolünün kapsamı ve açık yayın kontrolleri Tasarım Açıklaması’nda yer alır.

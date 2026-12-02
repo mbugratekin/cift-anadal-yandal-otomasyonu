@@ -29,7 +29,7 @@ public static class MazeretliDersKaydi
             var approved = await approvals.OnaylaAsync(actor, new(result.ListeId!.Value, Convert.ToBase64String(version),
                 DersSecimiDurumu.Onaylandi, input.Gerekce, Mazeretli: true), ct);
             if (approved != DersOnaySonucu.Basarili) return new(approved switch {
-                DersOnaySonucu.IzinYok => DersListeSonucu.IzinYok, DersOnaySonucu.Cakisma => DersListeSonucu.Cakisma,
+                DersOnaySonucu.IzinYok => DersListeSonucu.IzinYok, DersOnaySonucu.YerKalmadi => DersListeSonucu.YerKalmadi, DersOnaySonucu.Cakisma => DersListeSonucu.Cakisma,
                 DersOnaySonucu.Bulunamadi => DersListeSonucu.Bulunamadi, _ => DersListeSonucu.Gecersiz });
             if (own is not null) await tx.CommitAsync(ct); complete = true; return result;
         }

@@ -24,7 +24,7 @@ public static class DersListeBirlesikKarar
                 var version = await db.DersSecimleri.AsNoTracking().Where(x => x.Id == input.ListeId).Select(x => x.RowVersion).SingleAsync(ct);
                 var decision = await approvals.OnaylaAsync(actor, new(input.ListeId, Convert.ToBase64String(version)), ct);
                 if (decision != DersOnaySonucu.Basarili) return new(decision switch {
-                    DersOnaySonucu.Cakisma => DersListeSonucu.Cakisma, DersOnaySonucu.Gecersiz => DersListeSonucu.Gecersiz,
+                    DersOnaySonucu.YerKalmadi => DersListeSonucu.YerKalmadi, DersOnaySonucu.Cakisma => DersListeSonucu.Cakisma, DersOnaySonucu.Gecersiz => DersListeSonucu.Gecersiz,
                     DersOnaySonucu.IzinYok => DersListeSonucu.IzinYok, DersOnaySonucu.Bulunamadi => DersListeSonucu.Bulunamadi,
                     _ => DersListeSonucu.Basarisiz });
                 await tx.CommitAsync(ct); complete = true; return corrected;

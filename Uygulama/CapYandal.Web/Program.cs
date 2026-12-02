@@ -2,6 +2,7 @@ using CapYandal.Web.Data;
 using CapYandal.Web.Data.Entities;
 using CapYandal.Web.Security;
 using CapYandal.Web.Services.Eposta;
+using CapYandal.Web.Services.Belgeler;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -14,9 +15,9 @@ var configuredDataRoot = builder.Configuration["Depolama:KokDizin"];
 var dataRoot = string.IsNullOrWhiteSpace(configuredDataRoot)
     ? Path.Combine(builder.Environment.ContentRootPath, "App_Data")
     : Path.GetFullPath(configuredDataRoot, builder.Environment.ContentRootPath);
-Directory.CreateDirectory(dataRoot);
-var keyRoot = Path.Combine(dataRoot, "DataProtectionKeys");
-Directory.CreateDirectory(keyRoot);
+var webRoot = builder.Environment.WebRootPath ?? Path.Combine(builder.Environment.ContentRootPath, "wwwroot");
+dataRoot = OzelDepolamaDizini.Hazirla(dataRoot, webRoot);
+var keyRoot = OzelDepolamaDizini.Hazirla(Path.Combine(dataRoot, "DataProtectionKeys"), webRoot);
 builder.Services.AddDataProtection()
     .SetApplicationName("CapYandal.OgrenciTakip")
     .PersistKeysToFileSystem(new DirectoryInfo(keyRoot));
@@ -51,6 +52,13 @@ builder.Services.AddScoped<CapYandal.Web.Services.DersKaydi.DersDenemeServisi>()
 builder.Services.AddScoped<CapYandal.Web.Services.DersKaydi.GecmisDersAktarimServisi>();
 builder.Services.AddScoped<CapYandal.Web.Services.DersKaydi.DersListeOkumaServisi>();
 builder.Services.AddScoped<CapYandal.Web.Services.Sohbet.SohbetServisi>();
+// Canlıda tarayıcı yapılandırılmamışsa site açılır, fakat yeni dosyalar depoya geçirilmez.
+var taramaPortu = builder.Configuration["BelgeTaramasi:ClamAvPort"];
+if (int.TryParse(taramaPortu, out var port) && port is > 0 and <= 65535)
+{
+    builder.Services.AddSingleton<IBelgeZararliIcerikTaramasi>(sp =>
+        new YerelClamAvTaramasi(port, sp.GetRequiredService<ILogger<YerelClamAvTaramasi>>()));
+}
 // Kayıt açıklığı mevcut tarih kuralıyla okuma ve gönderim anında hesaplanır; periyodik SQL yok.
 builder.Services.AddSingleton(sp =>
 {
@@ -58,7 +66,7 @@ builder.Services.AddSingleton(sp =>
     return new CapYandal.Web.Services.Belgeler.BelgeDeposu(
         Path.Combine(dataRoot, "GenelBelgeler"),
         env.WebRootPath ?? Path.Combine(env.ContentRootPath, "wwwroot"),
-        new CapYandal.Web.Services.Belgeler.BelgeIcerikDenetimi(),
+        new BelgeIcerikDenetimi(sp.GetService<IBelgeZararliIcerikTaramasi>(), taramaZorunlu: !env.IsDevelopment() || taramaPortu is not null),
         sp.GetRequiredService<ILogger<CapYandal.Web.Services.Belgeler.BelgeDeposu>>());
 });
 builder.Services.AddScoped<CapYandal.Web.Services.Belgeler.GenelBelgeKayitServisi>();
@@ -81,6 +89,8 @@ builder.Services.AddControllersWithViews(options =>
 builder.Services.AddAntiforgery(options => options.Cookie.SecurePolicy = CookieSecurePolicy.Always);
 
 var app = builder.Build();
+if (!app.Environment.IsDevelopment() && app.Services.GetService<IBelgeZararliIcerikTaramasi>() is null)
+    app.Logger.LogWarning("Belge tarayıcısı yapılandırılmadı. Bu ortamda dosya yüklemeleri kapalı.");
 
 // Hata/kimlik/HTML ve dosya yanıtlarında da aynı tarayıcı savunmaları uygulanır.
 app.Use(async (context, next) =>

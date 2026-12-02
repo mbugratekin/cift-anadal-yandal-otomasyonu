@@ -11,6 +11,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<KullaniciFotografi> KullaniciFotograflari => Set<KullaniciFotografi>();
     public DbSet<PersonelGorusmeBilgisi> PersonelGorusmeBilgileri => Set<PersonelGorusmeBilgisi>();
     public DbSet<OgrenciProgrami> OgrenciProgramlari => Set<OgrenciProgrami>();
+    public DbSet<ProgramProtokolu> ProgramProtokolleri => Set<ProgramProtokolu>();
     public DbSet<ProgramTakipNotu> ProgramTakipNotlari => Set<ProgramTakipNotu>();
     public DbSet<Donem> Donemler => Set<Donem>();
     public DbSet<ProgramDonemIzni> ProgramDonemIzinleri => Set<ProgramDonemIzni>();
@@ -19,6 +20,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<Mufredat> Mufredatlar => Set<Mufredat>();
     public DbSet<KaynakAnaDal> KaynakAnaDallar => Set<KaynakAnaDal>();
     public DbSet<Ders> Dersler => Set<Ders>();
+    public DbSet<SecmeliKontenjan> SecmeliKontenjanlar => Set<SecmeliKontenjan>();
     public DbSet<SablonDersi> SablonDersleri => Set<SablonDersi>();
     public DbSet<SecmeliGerekliligi> SecmeliGereklilikleri => Set<SecmeliGerekliligi>();
     public DbSet<SablonDonemDersi> SablonDonemDersleri => Set<SablonDonemDersi>();
@@ -55,6 +57,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
                 throw new InvalidOperationException("Ders düzeltme isteğinin geçmişi değiştirilemez.");
         }
         ChangeTracker.DetectChanges();
+        if (ChangeTracker.Entries<ProgramProtokolu>().Any(x => x.State is EntityState.Modified or EntityState.Deleted))
+            throw new InvalidOperationException("Kaydedilmiş protokol bağı değiştirilemez veya silinemez.");
         if (ChangeTracker.Entries<ProgramDonemIzni>().Any(e => e.State == EntityState.Deleted ||
             e.State == EntityState.Modified && (e.Property(x => x.IptalAni).OriginalValue != null ||
             new[] { nameof(ProgramDonemIzni.ProgramId), nameof(ProgramDonemIzni.Baslangic), nameof(ProgramDonemIzni.Bitis),
@@ -132,6 +136,21 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             e.HasIndex(x => new { x.Tur, x.Ad }).IsUnique(); e.Property(x => x.RowVersion).IsRowVersion();
         });
         KullaniciVeProgramConfiguration.Configure(builder);
+        builder.Entity<ProgramProtokolu>(entity =>
+        {
+            entity.ToTable("ProgramProtokolleri", table =>
+            {
+                table.HasTrigger("TR_ProgramProtokolleri_Koru");
+                table.UseSqlOutputClause(false);
+                table.HasCheckConstraint("CK_ProgramProtokolleri_Tanim", "[TanimJson] IS NULL OR ISJSON([TanimJson]) = 1");
+                table.HasCheckConstraint("CK_ProgramProtokolleri_Dayanak", "LEN(LTRIM(RTRIM([Dayanak]))) > 0");
+            });
+            entity.HasKey(x => x.ProgramId);
+            entity.Property(x => x.ProtokolSurumu).HasMaxLength(80).IsRequired();
+            entity.Property(x => x.Dayanak).HasMaxLength(500).IsRequired();
+            entity.HasOne<OgrenciProgrami>().WithOne().HasForeignKey<ProgramProtokolu>(x => x.ProgramId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<UygulamaKullanicisi>().WithMany().HasForeignKey(x => x.AtayanKullaniciId).OnDelete(DeleteBehavior.Restrict);
+        });
         builder.Entity<PersonelGorusmeBilgisi>(entity =>
         {
             entity.ToTable("PersonelGorusmeBilgileri", table => table.HasCheckConstraint("CK_Gorusme_Json", "ISJSON([AraliklarJson]) = 1"));
@@ -151,6 +170,16 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             entity.HasOne<UygulamaKullanicisi>().WithOne().HasForeignKey<KullaniciFotografi>(photo => photo.KullaniciId);
         });
         DersConfiguration.Configure(builder);
+        builder.Entity<SecmeliKontenjan>(e =>
+        {
+            e.HasKey(x => new { x.DonemId, x.DersKodu });
+            e.Property(x => x.DersKodu).HasMaxLength(50);
+            e.Property(x => x.RowVersion).IsRowVersion();
+            e.HasOne<Donem>().WithMany().HasForeignKey(x => x.DonemId);
+            e.ToTable("SecmeliKontenjanlar", t => t.HasCheckConstraint("CK_SecmeliKontenjan_Sinir",
+                "([Ortak] IS NULL AND [Cap] IS NULL AND [YanDal] IS NULL) OR ([Ortak] IS NOT NULL AND [Ortak] >= 0 AND [Cap] IS NULL AND [YanDal] IS NULL) OR " +
+                "([Ortak] IS NULL AND [Cap] IS NOT NULL AND [YanDal] IS NOT NULL AND [Cap] >= 0 AND [YanDal] >= 0)"));
+        });
         builder.Entity<Mufredat>(e => {
             e.ToTable("Mufredatlar", t => t.HasCheckConstraint("CK_Mufredat_Baslangic", "[BaslangicYili] IS NULL OR [BaslangicYili] BETWEEN 2 AND 9998"));
             e.Property(x => x.Ad).HasMaxLength(100).IsRequired(); e.Property(x => x.RowVersion).IsRowVersion();

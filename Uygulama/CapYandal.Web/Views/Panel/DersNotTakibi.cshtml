@@ -1,6 +1,41 @@
 @model CapYandal.Web.Models.PanelModel
+@using CapYandal.Web.Security
+@using CapYandal.Web.Services.Belgeler
+@using CapYandal.Web.Data.Entities
 @{ ViewData["Title"] = "Not Takibi"; }
 <section class="panel-content">
+    @if (User.IsInRole(UygulamaRolleri.Koordinator))
+    {
+        <details class="student-action-section">
+            <summary>Eksik dönem sonu transkriptleri</summary>
+            <p>Bitmiş ve onaylı ders kaydı bulunan dönemler gösterilir. Onay bekleyen transkript teslim edilmiş sayılır.</p>
+            @if (ViewData["EksikTranskriptler"] is not IReadOnlyList<EksikTranskriptSatiri> eksikler)
+            {
+                <p>İşlem dönemi belirlenmeden eksik transkriptler hesaplanamaz.</p>
+            }
+            else if (eksikler.Count == 0)
+            {
+                <p>İncelenen dönemlerde eksik transkript bulunmadı.</p>
+            }
+            else
+            {
+                <div class="profile-table-scroll" role="region" aria-label="Eksik dönem sonu transkriptleri" tabindex="0">
+                    <table class="program-information">
+                        <thead><tr><th scope="col">Öğrenci No</th><th scope="col">Adı Soyadı</th><th scope="col">Program</th><th scope="col">Dönem</th><th scope="col">İşlem</th></tr></thead>
+                        <tbody>
+                            @foreach (var row in eksikler)
+                            {
+                                <tr><td>@row.OgrenciNo</td><th scope="row">@row.AdSoyad</th>
+                                    <td>@(row.ProgramTuru == OgrenciProgramTuru.Cap ? "Çift Anadal" : "Yan Dal")</td><td>@row.Donem</td>
+                                    <td><a asp-action="Evrak" asp-route-programId="@row.ProgramId" asp-route-yil="@row.TakvimYili"
+                                           asp-route-yariyil="@((int)row.Yariyil)">Dönem evraklarını aç</a></td></tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </details>
+    }
     <label class="approval-student-search">Öğrenci ara<input type="search" class="grade-student-search" maxlength="128" placeholder="Öğrenci no veya ad soyad" autocomplete="off" /></label>
     <div class="profile-table-scroll"><table class="program-information grade-student-roster">
         <thead><tr><th>Öğrenci No</th><th>Adı Soyadı</th><th>Program</th></tr></thead>

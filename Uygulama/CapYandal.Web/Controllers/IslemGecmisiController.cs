@@ -68,14 +68,16 @@ public sealed class IslemGecmisiController(AppDbContext db, PanelModelServisi pa
 
         var rows = rawRows.Select(x =>
         {
-            var change = DenetimGorunumu.DegisiklikleriOku(x.Kayit.OncekiDeger, x.Kayit.YeniDeger, x.Kayit.VarlikTuru);
+            var eski = x.Kayit.OncekiDeger;
+            var yeni = x.Kayit.YeniDeger;
+            var change = DenetimGorunumu.DegisiklikleriOku(eski, yeni, x.Kayit.VarlikTuru);
             var entity = DenetimGorunumu.VarlikAdi(x.Kayit.VarlikTuru);
             var target = rowPrograms[x.Kayit.Id] is { } programId && programs.TryGetValue(programId, out var student)
                 ? $"{student.OgrenciNo} {student.Ad} — {entity}" : entity;
             var role = x.Kayit.YapanKullaniciId is { } actor && actorRoles.TryGetValue(actor, out var roleName) ? roleName : "Sistem";
             return new DenetimSatirModeli(x.Kayit.IslemAni, x.Yapan, role, target, DenetimGorunumu.IslemAdi(x.Kayit.Islem),
                 change.Gerekce, change.Degisiklikler, x.Kayit.VarlikTuru, x.Kayit.VarlikAnahtari, x.Kayit.Islem,
-                x.Kayit.OncekiDeger, x.Kayit.YeniDeger);
+                eski, yeni);
         }).ToList();
         ViewData["PanelBasligi"] = model.Baslik;
         return View(model with { AktifBolum = "İşlem Geçmişi", DenetimGecmisi = new(sayfa, sayfa + 1 < pages, rows) { ToplamKayit = total } });

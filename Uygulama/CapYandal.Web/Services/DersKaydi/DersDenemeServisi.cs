@@ -66,11 +66,8 @@ public sealed class DersDenemeServisi(AppDbContext db, UserManager<UygulamaKulla
                     if (currentPeriod is null || period.AkademikYilBaslangici > currentPeriod.AkademikYilBaslangici ||
                         (period.AkademikYilBaslangici == currentPeriod.AkademikYilBaslangici && (int)period.Yariyil >= (int)currentPeriod.Yariyil))
                         return Result(DersDenemeSonucu.Gecersiz);
-                    var hasTranscript = await db.Belgeler.AnyAsync(b => b.ProgramId == model.ProgramId && b.ArsivDonemId == model.DonemId &&
-                        b.Kapsam == BelgeKapsami.Kisisel && b.KisiselTur == KisiselBelgeTuru.CapYanDalTranskripti && b.KisiselBelgeSerisiId != null &&
-                        b.IcerikDurumu == BelgeIcerikDurumu.Mevcut && b.DepolamaAnahtari != null && b.Sha256 != null &&
-                        (b.OnayDurumu == BelgeOnayDurumu.OnayBekliyor || b.OnayDurumu == BelgeOnayDurumu.Onaylandi) &&
-                        !db.Belgeler.Any(newer => newer.KisiselBelgeSerisiId == b.KisiselBelgeSerisiId && newer.KisiselSurumNo > b.KisiselSurumNo), ct);
+                    var hasTranscript = await Belgeler.DonemTranskripti.GecerliBelgeler(db)
+                        .AnyAsync(b => b.ProgramId == model.ProgramId && b.ArsivDonemId == model.DonemId, ct);
                     if (!hasTranscript) return Result(DersDenemeSonucu.TranskriptEksik);
                 }
                 if (model.GecilenDonemId is { } passed)

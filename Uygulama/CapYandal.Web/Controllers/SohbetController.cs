@@ -26,7 +26,7 @@ public sealed class SohbetController(SohbetServisi service) : Controller
         if (result == SohbetSonucu.Basarili && Request.Headers.Accept.ToString().Contains("application/json", StringComparison.OrdinalIgnoreCase))
             return Ok(new { gonderildi = true });
         return result switch { SohbetSonucu.Basarili => RedirectToAction("Sohbet", "Panel", new { ogrenciId = model.OgrenciId }),
-            SohbetSonucu.IzinYok => Forbid(), SohbetSonucu.Gecersiz => BadRequest("Mesaj yazın veya geçerli bir PDF/DOCX ekleyin; ek boş veya 10 MB'tan büyük olamaz."),
+            SohbetSonucu.IzinYok => Forbid(), SohbetSonucu.Gecersiz => BadRequest("Mesaj yazın veya geçerli bir PDF/DOCX ekleyin; ek boş veya 10 MB'tan büyük olamaz ve güvenlik denetiminden geçmeli."),
             SohbetSonucu.Cakisma => Conflict("İstek daha önce farklı içerikle kullanılmış. Sayfayı yenileyin."),
             _ => StatusCode(503, "Gönderim sonucu doğrulanamadı. Otomatik tekrar yapılmadı; önce mesajları kontrol edin.") };
     }

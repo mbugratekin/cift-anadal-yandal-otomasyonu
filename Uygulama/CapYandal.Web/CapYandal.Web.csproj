@@ -21,6 +21,8 @@
   </ItemGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="Data/Protokoller/*.json" LogicalName="Protokoller.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Data/Formlar/FORM01.docx" LogicalName="Formlar.FORM01.docx" />
     <Content Update="appsettings.Development.json" CopyToPublishDirectory="Never" />
     <Content Remove="App_Data/**" />
     <None Remove="App_Data/**" />

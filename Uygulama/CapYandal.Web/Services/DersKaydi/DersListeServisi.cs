@@ -10,8 +10,11 @@ using Microsoft.EntityFrameworkCore.Storage;
 
 namespace CapYandal.Web.Services.DersKaydi;
 
-public enum DersListeSonucu { Basarili, Gecersiz, IzinYok, Bulunamadi, KayitKapali, Cakisma, Basarisiz, DonemIzinli }
-public sealed record DersListeCevabi(DersListeSonucu Sonuc, Guid? ListeId = null);
+public enum DersListeSonucu { Basarili, Gecersiz, IzinYok, Bulunamadi, KayitKapali, Cakisma, Basarisiz, DonemIzinli, YerKalmadi }
+public sealed record DersListeCevabi(DersListeSonucu Sonuc, Guid? ListeId = null)
+{
+    public Guid[] SecilemeyenDersler { get; init; } = [];
+}
 public sealed record DersGonderGirdisi(Guid ProgramId, Guid DonemId, string? SablonSurum, Guid[]? Dersler, string? ListeSurum = null);
 public sealed record DersDuzeltGirdisi(Guid ListeId, string? ListeSurum, string? SablonSurum, Guid[]? Dersler, string? Gerekce = null);
 
@@ -135,6 +138,12 @@ public sealed class DersListeServisi(AppDbContext db, UserManager<UygulamaKullan
                     }
                 }
                 // Arka plan işi gecikse bile kapanış sınırı sunucu saatinden tekrar çözülür.
+                var kontenjan = await SecmeliKontenjanOkuma.OkuAsync(db, periodId, programId, ct);
+                var dolu = active.Where(k => selected.Contains(k.DersId) && k.TurKopyasi is DersTuru.Teknik or DersTuru.Sosyal &&
+                        kontenjan.Dolu(k.DersKoduKopyasi, program.Tur)).Select(k => k.DersId)
+                    .Concat(newCopies.Where(k => k.Copy.Tur is DersTuru.Teknik or DersTuru.Sosyal &&
+                        kontenjan.Dolu(k.Copy.Kod, program.Tur)).Select(k => k.Copy.DersId)).ToArray();
+                if (dolu.Length > 0) return new(DersListeSonucu.YerKalmadi) { SecilemeyenDersler = dolu };
                 if (!mazeretli && !Acik(gate)) return Result(DersListeSonucu.KayitKapali);
                 var now = clock.GetUtcNow(); var previous = list is not null ? JsonSerializer.Serialize(new { Liste = list, Kalemler = old }) : null;
                 foreach (var request in requests)

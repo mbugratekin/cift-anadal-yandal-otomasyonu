@@ -275,10 +275,16 @@ public sealed class PanelController(AppDbContext database, UserManager<UygulamaK
 
     [HttpGet, Authorize(Roles = UygulamaRolleri.Koordinator + "," + UygulamaRolleri.BolumBaskani)]
     // Not takibi için öğrenci listesini açar.
-    public async Task<IActionResult> DersNotTakibi()
+    public async Task<IActionResult> DersNotTakibi([FromServices] TimeProvider clock, CancellationToken ct)
     {
         var result = await Ogrenciler(null, null, null);
         if (result is not ViewResult { Model: PanelModel model }) return result;
+        if (User.IsInRole(UygulamaRolleri.Koordinator))
+        {
+            var turkiye = TimeZoneInfo.FindSystemTimeZoneById("Turkey Standard Time");
+            var bugun = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(clock.GetUtcNow(), turkiye).DateTime);
+            ViewData["EksikTranskriptler"] = await Services.Belgeler.DonemTranskripti.EksikleriOkuAsync(database, bugun, ct);
+        }
         return View("DersNotTakibi", model with { AktifBolum = "Not Takibi" });
     }
 
@@ -289,18 +295,27 @@ public sealed class PanelController(AppDbContext database, UserManager<UygulamaK
         var actor=await users.GetUserAsync(User); if(actor is null) return Challenge();
         var student=User.IsInRole(UygulamaRolleri.Ogrenci);
         if(programId is null && student) programId=await database.OgrenciProgramlari.Where(x=>x.OgrenciId==actor.Id && x.AktifMi).Select(x=>(Guid?)x.Id).SingleOrDefaultAsync(ct);
-        if(programId is null || await dersler.IlerlemeOkuAsync(actor.Id,programId.Value,ct) is not { } progress) return Forbid();
+        if(programId is null || await dersler.IlerlemeOkuAsync(actor.Id,programId.Value,ct,protokolDahil: true) is not { } progress) return Forbid();
+        if (!student)
+        {
+            ViewData["SecilenOgrenci"] = await (from p in database.OgrenciProgramlari.AsNoTracking()
+                join kisi in database.Users on p.OgrenciId equals kisi.Id
+                where p.Id == programId && p.HedefBolum == "Bilgisayar Mühendisliği"
+                select kisi.Ad + " " + kisi.Soyad + " · " + kisi.OgrenciNo).SingleOrDefaultAsync(ct);
+        }
         ViewData["DersIlerlemesi"]=progress;
         ViewData["GecmisProgramId"]=programId.Value;
         ViewData["Transkriptler"]=await belgeler.TranskriptlerAsync(actor.Id,programId.Value,ct);
-        var model=await PaneliHazirla(student?"Öğrenci":"Koordinatör",student?["Ders Kaydı ve Evrak İşlemleri","Onay Takip","Sohbet","Dokümanlar"]:User.IsInRole(UygulamaRolleri.Koordinator)?KoordinatorBolumleri:BaskanBolumleri,student);
+        var coordinator = User.IsInRole(UygulamaRolleri.Koordinator);
+        var model = await PaneliHazirla(student ? "Öğrenci" : coordinator ? "Koordinatör" : "Bölüm Başkanı",
+            student ? PanelBolumleri.Ogrenci : coordinator ? KoordinatorBolumleri : BaskanBolumleri, student);
         if(model is null) return Challenge(); ViewData["PanelModel"]=model with {AktifBolum="Not Takibi"};
         var periods=await (from l in database.DersSecimleri.AsNoTracking() join d in database.Donemler.AsNoTracking() on l.DonemId equals d.Id where l.ProgramId==programId orderby d.AkademikYilBaslangici,d.Yariyil select d).ToListAsync(ct);
         ViewData["EvrakDonemAdresleri"] = periods.ToDictionary(p => p.Id, p => Url.Action(nameof(Evrak), new {
             programId, yil = p.AkademikYilBaslangici + (p.Yariyil == AkademikYariyil.Bahar ? 1 : 0), yariyil = (int)p.Yariyil }));
         var rows=new List<KeyValuePair<string,DersPanelListesi>>();
         foreach(var period in periods) {
-            var panel=await dersler.OkuAsync(actor.Id,false,period.AkademikYilBaslangici+(period.Yariyil==AkademikYariyil.Bahar?1:0),(int)period.Yariyil,ct);
+            var panel=await dersler.OkuAsync(actor.Id,false,period.AkademikYilBaslangici+(period.Yariyil==AkademikYariyil.Bahar?1:0),(int)period.Yariyil,ct,programId);
             if(panel?.Listeler.SingleOrDefault(x=>x.ProgramId==programId) is { } row) rows.Add(new($"{period.AkademikYilBaslangici}–{period.AkademikYilBaslangici+1} {(period.Yariyil==AkademikYariyil.Guz?"Güz":"Bahar")} yarıyılı",row));
         }
         return View(rows);

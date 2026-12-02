@@ -24,6 +24,7 @@ public static class HesapGuvenligi
             .AddEntityFrameworkStores<AppDbContext>()
             .AddDefaultTokenProviders()
             .AddPasswordValidator<BoslukIcermezParolaDogrulayici>()
+            .AddPasswordValidator<YayginParolaDogrulayici>()
             .AddUserValidator<OgrenciKullaniciValidator>();
 
         services.AddScoped<HesapErisimi>();

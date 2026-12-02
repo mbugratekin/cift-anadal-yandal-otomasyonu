@@ -37,7 +37,7 @@ public sealed class GenelBelgeYuklemeController(GenelBelgeKayitServisi service) 
             GenelBelgeKayitKodu.Basarili => "Belge yüklendi. Önceki sürümler korunuyor.",
             GenelBelgeKayitKodu.Cakisma => "Belge başka işlemde değişti; sayfayı yenileyip yeniden seçin.",
             GenelBelgeKayitKodu.Bulunamadi => "Belge bulunamadı; sayfayı yenileyin.",
-            GenelBelgeKayitKodu.Gecersiz => "PDF veya Word (.docx) seçin. Dosya boş olmamalı, 10 MB’ı aşmamalı; belge türü ve sürümü geçerli olmalı.",
+            GenelBelgeKayitKodu.Gecersiz => "PDF veya Word (.docx) seçin. Dosya boş olmamalı, 10 MB’ı aşmamalı; belge sürümü geçerli olmalı ve dosya güvenlik denetiminden geçmeli.",
             _ => "Belge kaydedilemedi. Otomatik tekrar yapılmadı; mevcut belge korunuyor."
         }, result.Kod == GenelBelgeKayitKodu.Basarili);
     }

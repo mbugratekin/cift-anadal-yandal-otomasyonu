@@ -19,7 +19,7 @@ public sealed class EvrakController(EvrakKayitServisi uploads) : Controller
     private IActionResult Cevap(EvrakKayitKodu result,string? surum)=>result switch {
         EvrakKayitKodu.Basarili=>Ok(new {kaydedildi=true,kaldirildi=false,surum}),
         EvrakKayitKodu.IzinYok=>Forbid(),EvrakKayitKodu.Bulunamadi=>NotFound(new {hata="Dosya veya program bulunamadı."}),
-        EvrakKayitKodu.Gecersiz=>BadRequest(new {hata="Dosya, dönem ve program bilgilerini kontrol edin. Tek PDF/DOCX, en fazla 10 MB.",surum}),
+        EvrakKayitKodu.Gecersiz=>BadRequest(new {hata="Dosya, dönem ve program bilgilerini kontrol edin. Tek PDF/DOCX, en fazla 10 MB. Dosya güvenlik denetiminden geçmeli.",surum}),
         EvrakKayitKodu.Cakisma=>Conflict(new {hata="Dosya değişti. Sayfayı yenileyip güncel durumu kontrol edin."}),
         _=>StatusCode(503,new {hata="İşlem tamamlanamadı. Dosya durumu korunuyor; otomatik tekrar yapılmadı.",surum})
     };

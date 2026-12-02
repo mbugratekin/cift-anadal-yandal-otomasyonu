@@ -2,13 +2,17 @@ using System.ComponentModel.DataAnnotations;
 
 namespace CapYandal.Web.Models;
 
-public sealed record DersGorunumSatiri(Guid DersId, string Kod, string Ad, decimal? Kredi, decimal Akts, int? Tur, int? Yariyil);
+public sealed record DersGorunumSatiri(Guid DersId, string Kod, string Ad, decimal? Kredi, decimal Akts, int? Tur, int? Yariyil)
+{
+    public bool Alinabilir { get; init; } = true;
+}
 public sealed record DersPanelListesi(Guid ProgramId, Guid? ListeId, Guid DonemId, string Ogrenci, string MufredatAdi,
     string? SablonSurum, string? ListeSurum, bool Onayli, bool Duzenlenebilir,
     IReadOnlyList<DersGorunumSatiri> Kalemler, IReadOnlyList<DersGorunumSatiri> Secenekler, IReadOnlyList<DersIptalSatiri>? IptalKalemleri = null,
     IReadOnlyList<DersDenemeSatiri>? Denemeler = null, CapYandal.Web.Data.Entities.DersSecimiDurumu? Durum = null, string? KararGerekcesi = null,
     IReadOnlyList<DersListeGecmisSatiri>? ListeGecmisi = null, bool GecmisAktarimiMi = false, DersIlerlemeModeli? Ilerleme = null)
 {
+    public bool Form01Uygun { get; init; }
     public bool MazeretliMi { get; init; }
     public bool ProgramAktifMi { get; init; } = true;
     public IReadOnlyList<Guid> DuzeltilecekDersler { get; init; } = [];

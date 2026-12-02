@@ -10,7 +10,7 @@ namespace CapYandal.Web.Services.DersKaydi;
 public sealed class DersListeOkumaServisi(AppDbContext db, UserManager<UygulamaKullanicisi> users, HesapErisimi access, TimeProvider clock)
 {
     // DERS İLERLEMESİ: Yetkili programın liste kalemleri ve son sonuçlarından tamamlanma özeti hazırlanır.
-    public async Task<DersIlerlemeModeli?> IlerlemeOkuAsync(Guid actorId, Guid programId, CancellationToken ct = default)
+    public async Task<DersIlerlemeModeli?> IlerlemeOkuAsync(Guid actorId, Guid programId, CancellationToken ct = default, bool protokolDahil = false)
     {
         var actor = await users.FindByIdAsync(actorId.ToString());
         if (actor is null) return null;
@@ -27,17 +27,38 @@ public sealed class DersListeOkumaServisi(AppDbContext db, UserManager<UygulamaK
         var ids = attempts.Values.Select(x => x.Id).ToArray();
         var latest = await db.DersDenemeSurumleri.AsNoTracking().Where(x => ids.Contains(x.DenemeId) &&
             !db.DersDenemeSurumleri.Any(n => n.DenemeId == x.DenemeId && n.SurumNo > x.SurumNo)).ToDictionaryAsync(x => x.DenemeId, ct);
-        return DersIlerlemeKurali.Hesapla(items.Select(x =>
+        var ilerleme = DersIlerlemeKurali.Hesapla(items.Select(x =>
         {
             var attempt = attempts.GetValueOrDefault(x.Id);
             var grade = attempt is null ? null : latest.GetValueOrDefault(attempt.Id);
             return new DersIlerlemeGirdisi(x.Id, x.DersId, x.DersKoduKopyasi, x.DersAdiKopyasi, x.KrediKopyasi, x.AktsKopyasi,
                 lists[x.ListeId].Durum == DersSecimiDurumu.Onaylandi, x.IptalAni.HasValue, attempt?.Id, grade?.OnayDurumu, grade?.Durum);
         }), lists.Values.Count(x => x.Durum == DersSecimiDurumu.OnayBekliyor));
+        if (!protokolDahil) return ilerleme;
+
+        var atama = await db.ProgramProtokolleri.AsNoTracking().SingleOrDefaultAsync(x => x.ProgramId == programId, ct);
+        var belge = atama is null ? null : ProtokolKatalogu.KayitliBelge(atama);
+        ProtokolOzeti? ozet = null;
+        if (belge is not null)
+        {
+            var basarilar = new List<ProtokolBasarisi>();
+            foreach (var item in items.Where(x => x.IptalAni is null && lists[x.ListeId].Durum == DersSecimiDurumu.Onaylandi))
+            {
+                if (!attempts.TryGetValue(item.Id, out var attempt) || !latest.TryGetValue(attempt.Id, out var not) ||
+                    not.OnayDurumu != KayitOnayDurumu.Onaylandi || not.Durum is not (DersDenemeDurumu.Gecti or DersDenemeDurumu.Muaf)) continue;
+                basarilar.Add(new(item.DersKoduKopyasi, item.DersAdiKopyasi, item.TurKopyasi, item.MufredatYariyiliKopyasi,
+                    item.AktsKopyasi, not.Durum, not.Gerekce));
+            }
+            ozet = ProtokolIlerlemeKurali.Hesapla(belge, basarilar);
+        }
+        var atanabilir = atama is null && program.AktifMi && permission.Roller.Length == 1 &&
+            permission.Roller[0] == UygulamaRolleri.Koordinator && ProtokolKatalogu.Desteklenen(program);
+        return ilerleme with { Protokol = new(program.Id, atama, belge, ozet,
+            atanabilir ? ProtokolKatalogu.Atanabilir(program) : [], atanabilir) };
     }
 
     // DERS HAVUZU VE LİSTE OKUMA: Rol, dönem ve atanmış şablon kapsamında ekran verisi hazırlanır.
-    public async Task<DersPanelModel?> OkuAsync(Guid actorId, bool selection, int year, int semester, CancellationToken ct)
+    public async Task<DersPanelModel?> OkuAsync(Guid actorId, bool selection, int year, int semester, CancellationToken ct, Guid? programId = null)
     {
         var actor = await users.FindByIdAsync(actorId.ToString()); if (actor is null) return null;
         await db.Entry(actor).ReloadAsync(ct); var permission = await access.OkuAsync(actor);
@@ -50,6 +71,7 @@ public sealed class DersListeOkumaServisi(AppDbContext db, UserManager<UygulamaK
         var gate = await db.DersKayitKapilari.AsNoTracking().SingleOrDefaultAsync(g => g.DonemId == period.Id, ct);
         var open = gate is not null && KayitKapisiKurali.EsikleriUygula(KayitKapisiServisi.Durum(gate), clock.GetUtcNow()).AcikMi;
         var query = db.OgrenciProgramlari.AsNoTracking().Where(p => p.HedefBolum == "Bilgisayar Mühendisliği");
+        if (programId.HasValue) query = query.Where(p => p.Id == programId.Value);
         if (student) query = query.Where(p => p.OgrenciId == actorId && p.AktifMi);
         if (!selection && student) query = query.Where(p => db.DersSecimleri.Any(l => l.ProgramId == p.Id && l.DonemId == period.Id));
         var programs = await query.OrderBy(p => p.Id).ToListAsync(ct);
@@ -105,11 +127,15 @@ public sealed class DersListeOkumaServisi(AppDbContext db, UserManager<UygulamaK
             var options = new List<DersGorunumSatiri>();
             if (eligible && (selection || coordinator))
             {
+                var kontenjan = student ? await SecmeliKontenjanOkuma.OkuAsync(db, period.Id, program.Id, ct) : null;
                 foreach (var course in courses.Where(c => c.SablonId == template!.Id).OrderBy(c => c.MufredatYariyili).ThenBy(c => c.Kod))
                 {
                     var fallback = catalog.GetValueOrDefault(course.DersId);
-                    if (fallback is not null) options.Add(new(course.DersId, course.Kod ?? fallback.Kod, course.Ad ?? fallback.Ad,
-                        course.Kredi, course.Akts ?? fallback.Akts, (int)course.Tur, course.MufredatYariyili));
+                    if (fallback is null) continue;
+                    var kod = course.Kod ?? fallback.Kod;
+                    var dolu = course.Tur is DersTuru.Teknik or DersTuru.Sosyal && kontenjan?.Dolu(kod, program.Tur) == true;
+                    options.Add(new(course.DersId, kod, course.Ad ?? fallback.Ad, course.Kredi, course.Akts ?? fallback.Akts,
+                        (int)course.Tur, course.MufredatYariyili) { Alinabilir = !dolu });
                 }
             }
             var owner = owners.GetValueOrDefault(program.OgrenciId);
@@ -147,6 +173,8 @@ public sealed class DersListeOkumaServisi(AppDbContext db, UserManager<UygulamaK
                     .Select(k => new DersIptalSatiri(k.DersKoduKopyasi, k.DersAdiKopyasi, k.IptalAni!.Value, k.IptalGerekcesi ?? "Eski kayıtta belirtilmemiş")).ToList(), grades, list?.Durum, list?.KararGerekcesi,
                 listHistory.Where(x => x.ListeId == list?.Id).OrderByDescending(x => x.SurumNo)
                     .Select(x => new DersListeGecmisSatiri(x.SurumNo, x.Durum, x.Gerekce, x.IslemAni, x.EskiKayitKopyasi)).ToList(), list?.GecmisAktarimiMi ?? false, progress) { ProgramAktifMi = program.AktifMi, MazeretliMi = list?.MazeretliMi ?? false,
+                    Form01Uygun = list is { Durum: DersSecimiDurumu.Onaylandi, GecmisAktarimiMi: false } &&
+                        program.Tur == OgrenciProgramTuru.Cap && rows.Count > 0,
                     DuzeltilecekDersler = items.Where(k => correctionRequests.Any(r => r.ListeId == list?.Id && r.KalemId == k.Id)).Select(k => k.DersId).ToArray(),
                     EklenenKalemler = added, DegisiklikGecmisiHatasi = changeError });
         }

@@ -17,18 +17,11 @@ public sealed class BelgeDeposu
     {
         denetim = icerikDenetimi ?? new();
         logger = gunluk ?? Microsoft.Extensions.Logging.Abstractions.NullLogger<BelgeDeposu>.Instance;
-        if(!Path.IsPathFullyQualified(ozelDizin)||!Path.IsPathFullyQualified(webRoot))throw new ArgumentException("Mutlak dizin gerekir.");
-        kok=Path.TrimEndingDirectorySeparator(Path.GetFullPath(ozelDizin));
-        var web=Path.TrimEndingDirectorySeparator(Path.GetFullPath(webRoot));
-        var compare=OperatingSystem.IsWindows()?StringComparison.OrdinalIgnoreCase:StringComparison.Ordinal;
-        if(kok.Equals(web,compare)||kok.StartsWith(web+Path.DirectorySeparatorChar,compare)||web.StartsWith(kok+Path.DirectorySeparatorChar,compare))
-            throw new ArgumentException("Depo web kökünden ayrı olmalıdır.");
-        DizinDogrula();Directory.CreateDirectory(kok);DizinDogrula();
+        kok = OzelDepolamaDizini.Hazirla(ozelDizin, webRoot);
     }
     private void DizinDogrula()
     {
-        for(var dir=new DirectoryInfo(kok);dir is not null;dir=dir.Parent)
-            if(dir.LinkTarget is not null || (dir.Exists&&(dir.Attributes&FileAttributes.ReparsePoint)!=0))throw new IOException("Bağlantılı depo dizini kabul edilmez.");
+        OzelDepolamaDizini.BaglantiOlmadiginiDogrula(kok);
     }
     private string Yol(string key)
     {

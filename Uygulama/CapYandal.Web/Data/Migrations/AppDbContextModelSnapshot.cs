@@ -1642,6 +1642,46 @@ namespace CapYandal.Web.Data.Migrations
                     b.HasAnnotation("SqlServer:UseSqlOutputClause", false);
                 });
 
+            modelBuilder.Entity("CapYandal.Web.Data.Entities.ProgramProtokolu", b =>
+                {
+                    b.Property<Guid>("ProgramId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("AtamaAni")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("AtayanKullaniciId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Dayanak")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("ProtokolSurumu")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<string>("TanimJson")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("ProgramId");
+
+                    b.HasIndex("AtayanKullaniciId");
+
+                    b.ToTable("ProgramProtokolleri", null, t =>
+                        {
+                            t.HasTrigger("TR_ProgramProtokolleri_Koru");
+
+                            t.HasCheckConstraint("CK_ProgramProtokolleri_Dayanak", "LEN(LTRIM(RTRIM([Dayanak]))) > 0");
+
+                            t.HasCheckConstraint("CK_ProgramProtokolleri_Tanim", "[TanimJson] IS NULL OR ISJSON([TanimJson]) = 1");
+                        });
+
+                    b.HasAnnotation("SqlServer:UseSqlOutputClause", false);
+                });
+
             modelBuilder.Entity("CapYandal.Web.Data.Entities.ProgramTakipNotu", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1823,6 +1863,38 @@ namespace CapYandal.Web.Data.Migrations
                             t.HasCheckConstraint("CK_Secmeli_Sayi", "[GerekenSayi] >= 0 AND [MufredatYariyili] >= 1");
 
                             t.HasCheckConstraint("CK_Secmeli_Tur", "[Tur] IN (1, 2)");
+                        });
+                });
+
+            modelBuilder.Entity("CapYandal.Web.Data.Entities.SecmeliKontenjan", b =>
+                {
+                    b.Property<Guid>("DonemId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("DersKodu")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<int?>("Cap")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("Ortak")
+                        .HasColumnType("int");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<int?>("YanDal")
+                        .HasColumnType("int");
+
+                    b.HasKey("DonemId", "DersKodu");
+
+                    b.ToTable("SecmeliKontenjanlar", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_SecmeliKontenjan_Sinir", "([Ortak] IS NULL AND [Cap] IS NULL AND [YanDal] IS NULL) OR ([Ortak] IS NOT NULL AND [Ortak] >= 0 AND [Cap] IS NULL AND [YanDal] IS NULL) OR ([Ortak] IS NULL AND [Cap] IS NOT NULL AND [YanDal] IS NOT NULL AND [Cap] >= 0 AND [YanDal] >= 0)");
                         });
                 });
 
@@ -2643,6 +2715,21 @@ namespace CapYandal.Web.Data.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("CapYandal.Web.Data.Entities.ProgramProtokolu", b =>
+                {
+                    b.HasOne("CapYandal.Web.Data.Entities.UygulamaKullanicisi", null)
+                        .WithMany()
+                        .HasForeignKey("AtayanKullaniciId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CapYandal.Web.Data.Entities.OgrenciProgrami", null)
+                        .WithOne()
+                        .HasForeignKey("CapYandal.Web.Data.Entities.ProgramProtokolu", "ProgramId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("CapYandal.Web.Data.Entities.ProgramTakipNotu", b =>
                 {
                     b.HasOne("CapYandal.Web.Data.Entities.UygulamaKullanicisi", null)
@@ -2708,6 +2795,15 @@ namespace CapYandal.Web.Data.Migrations
                     b.HasOne("CapYandal.Web.Data.Entities.DersSablonu", null)
                         .WithMany()
                         .HasForeignKey("SablonId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("CapYandal.Web.Data.Entities.SecmeliKontenjan", b =>
+                {
+                    b.HasOne("CapYandal.Web.Data.Entities.Donem", null)
+                        .WithMany()
+                        .HasForeignKey("DonemId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

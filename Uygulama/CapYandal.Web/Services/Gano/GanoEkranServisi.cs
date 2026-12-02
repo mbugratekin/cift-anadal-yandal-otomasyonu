@@ -39,21 +39,20 @@ public sealed class GanoEkranServisi(AppDbContext db, GanoSonucArsivServisi arch
     private static string AciklamaUret(GanoArsivSonucu result)
     {
         var tr = System.Globalization.CultureInfo.GetCultureInfo("tr-TR");
-        var normalStr = result.NormalEsik?.ToString("0.##", tr) ?? "2,50";
+        var normalStr = result.NormalEsik?.ToString("0.##", tr);
         var altStr = result.AltEsik?.ToString("0.##", tr);
-        var gano = result.GanoKopyasi;
+        var normalAciklama = normalStr is null ? "Eşik bilgisi kayıtlı değil" : $"Normal eşik: {normalStr}";
+        var izinAciklama = result.IzinSayisi is int izin ? $"düşük dönem hakkı: {izin}" : "düşük dönem hakkı kayıtlı değil";
+        var dusukAciklama = result.DusukDonemSayisi is int dusuk ? $"düşük dönem sayısı: {dusuk}, " : "";
 
         return result.Kod switch
         {
             GanoSonucKodu.Normal => "Devam koşulu sağlanıyor",
-            GanoSonucKodu.Istisna =>
-                $"{result.DusukDonemSayisi ?? 1} dönem {normalStr} altında kaldığı için uyarı (1 defalık hak)",
+            GanoSonucKodu.Istisna => $"Düşük GANO uyarısı. {normalAciklama} ({dusukAciklama}{izinAciklama}).",
             GanoSonucKodu.Ihlal =>
-                altStr != null && gano.HasValue && gano.Value < result.AltEsik!.Value
+                altStr is not null && result.GanoKopyasi is decimal gano && gano < result.AltEsik!.Value
                     ? $"{altStr} taban sınırının altında kaldığı için koşul ihlali; koordinatör değerlendirmeli"
-                    : result.DusukDonemSayisi is int d && d > 1
-                        ? $"{d}. dönem {normalStr} altında kaldığı için koşul ihlali; koordinatör değerlendirmeli"
-                        : $"{normalStr} sınırının altında kaldığı için koşul ihlali; koordinatör değerlendirmeli",
+                    : $"Koşul ihlali. {normalAciklama}. Koordinatör değerlendirmeli.",
             GanoSonucKodu.BelirsizGecmisEksik => "Belirsiz (geçmiş eksik)",
             _ => "Kontrol devre dışı"
         };

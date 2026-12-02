@@ -5,6 +5,7 @@ public sealed record DersIlerlemeSatiri(Guid DersId, string Kod, string Ad, deci
 
 public sealed record DersIlerlemeModeli(IReadOnlyList<DersIlerlemeSatiri> Dersler, int BekleyenListeSayisi)
 {
+    public CapYandal.Web.Services.DersKaydi.ProgramProtokolGorunumu? Protokol { get; init; }
     public int TamamlananSayisi => Dersler.Count(x => x.Tamamlandi);
     public int KalanSayisi => Dersler.Count - TamamlananSayisi;
     public decimal? TamamlananKredi => Toplam(true, false);
