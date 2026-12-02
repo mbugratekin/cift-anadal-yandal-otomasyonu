@@ -12,7 +12,9 @@
             {
                 <img class="account-photo account-placeholder" src="~/images/profil-siluet.svg" asp-append-version="true" alt="" />
             }
-            <strong>@Model.KullaniciAdi.ToUpper(CultureInfo.GetCultureInfo("tr-TR"))</strong>
+            <strong>@(User.IsInRole(CapYandal.Web.Security.UygulamaRolleri.Koordinator) ? "Koordinatör"
+                : User.IsInRole(CapYandal.Web.Security.UygulamaRolleri.BolumBaskani) ? "Bölüm Başkanı"
+                : Model.KullaniciAdi.ToUpper(CultureInfo.GetCultureInfo("tr-TR")))</strong>
             <span class="account-chevron" aria-hidden="true">▾</span>
             <span class="visually-hidden">Hesap menüsü</span>
         </summary>

@@ -260,3 +260,11 @@
     font-family:"Open Sans",Verdana,Arial,sans-serif; font-size:1rem; font-weight:600;
     color:#fff; background:#153165; padding:.6rem .75rem; margin:0 0 .8rem;
 }
+
+@media (max-width: 600px) {
+    .application-page .panel-content[aria-labelledby=ayrinti-basligi] .course-progress .course-list-scroll { overflow-x: auto; }
+    .application-page .panel-content[aria-labelledby=ayrinti-basligi] .course-progress table { min-width: 22rem; }
+    .application-page .panel-content[aria-labelledby=ayrinti-basligi] .course-progress thead th:first-child { width: 4.5rem; }
+    .application-page .panel-content[aria-labelledby=ayrinti-basligi] .course-progress thead th:nth-last-child(-n+2) { width: 3rem; }
+    .application-page .panel-content[aria-labelledby=ayrinti-basligi] .course-progress thead th { padding-inline: .25rem; }
+}
