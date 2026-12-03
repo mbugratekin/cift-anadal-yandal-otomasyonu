@@ -11,7 +11,8 @@
         </form>
     }
     <label class="common-passive-toggle"><input type="checkbox" class="common-show-passive" /> Pasif müfredatları göster</label>
-    <div class="profile-table-scroll"><table class="program-information curriculum-summary-table"><thead><tr><th>Müfredat</th><th>Başlangıç yılı</th>@if(write) { <th>İşlem</th> }</tr></thead><tbody class="common-curriculum-list">@foreach(var item in Model.Mufredatlar) {
+    <div class="profile-table-scroll"><table class="program-information curriculum-summary-table">
+        <colgroup><col /><col class="curriculum-year" />@if(write) { <col class="curriculum-action" /> }</colgroup><thead><tr><th>Müfredat</th><th>Başlangıç yılı</th>@if(write) { <th>İşlem</th> }</tr></thead><tbody class="common-curriculum-list">@foreach(var item in Model.Mufredatlar) {
         <tr data-curriculum-active="@(item.EtkinMi ? "true" : "false")" hidden="@(!item.EtkinMi)"><td>@item.Ad</td><td>@(item.BaslangicYili?.ToString() ?? "—")</td>
         @if(write) { <td><form class="common-curriculum-form" asp-controller="Mufredat" asp-action="Durum" method="post"><input type="hidden" name="Id" value="@item.Id" /><input type="hidden" name="Surum" value="@item.Surum" /><input type="hidden" name="EtkinMi" value="@(item.EtkinMi ? "false" : "true")" /><button type="submit" class="text-button common-curriculum-status">@(item.EtkinMi ? "Pasife al" : "Etkinleştir")</button></form></td> }
         </tr>

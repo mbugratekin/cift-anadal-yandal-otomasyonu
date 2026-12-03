@@ -59,7 +59,14 @@
                             }
                             <textarea name="Gerekce" rows="1" maxlength="2000" placeholder="Değişiklik gerekçesi" aria-label="@($"{row.Kod} değişiklik gerekçesi")" hidden class="auto-grow-field"></textarea>
                         } else {
-                            <input type="hidden" name="Durum" value="2" /><button type="submit" class="text-button grade-send">Koordinatöre gönder</button>
+                            var gondermeMetni = row.SurumNo == 0 ? "Koordinatöre gönder" : row.OnayDurumu switch
+                            {
+                                KayitOnayDurumu.OnayBekliyor => "Notu güncelle",
+                                KayitOnayDurumu.Reddedildi => "Düzelt ve yeniden gönder",
+                                _ => "Koordinatöre gönder"
+                            };
+                            <input type="hidden" name="Durum" value="2" />
+                            <button type="submit" class="text-button grade-send">@gondermeMetni</button>
                         }
                         <p class="ders-deneme-mesaji" role="alert"></p>
                     </form>

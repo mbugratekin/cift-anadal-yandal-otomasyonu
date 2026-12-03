@@ -1,10 +1,27 @@
 @model CapYandal.Web.Models.PanelModel
 @{ ViewData["Title"] = "Öğrenciler"; }
-<section class="panel-content" aria-labelledby="ogrenciler-basligi">
-    <h1 id="ogrenciler-basligi" class="visually-hidden">Öğrenciler</h1>
+<section class="panel-content" aria-labelledby="panel-sayfa-basligi">
     @if (User.IsInRole(CapYandal.Web.Security.UygulamaRolleri.Koordinator))
     {
         <p><a asp-controller="OgrenciKayit" asp-action="Ekle" class="primary-button">Öğrenci ekle</a></p>
+    }
+    @if (Model.BekleyenIsler is { } bekleyen)
+    {
+        <section class="waiting-work" aria-labelledby="bekleyen-isler-baslik">
+            <h2 id="bekleyen-isler-baslik">Bekleyen İşler</h2>
+            <ul>
+                @if (bekleyen.DersListeleri == 0)
+                {
+                    <li>Onay bekleyen ders listesi <strong>0</strong></li>
+                }
+                else
+                {
+                    <li><a asp-action="OnayTakip" asp-route-bekleyen="true">Onay bekleyen ders listesi <strong>@bekleyen.DersListeleri</strong></a></li>
+                }
+                <li><a asp-action="DersNotTakibi" asp-route-bekleyen="true">Onay bekleyen not <strong>@bekleyen.Notlar</strong></a></li>
+                <li><a asp-action="Evrak" asp-route-bekleyen="true">Onay bekleyen evrak <strong>@bekleyen.Evraklar</strong></a></li>
+            </ul>
+        </section>
     }
     @if (TempData["OgrenciKayitSonucu"] is string message)
     {

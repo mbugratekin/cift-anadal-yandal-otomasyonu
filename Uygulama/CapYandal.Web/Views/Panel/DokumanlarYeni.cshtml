@@ -1,8 +1,7 @@
 @model CapYandal.Web.Models.PanelModel
 @using System.Globalization
 @{ ViewData["Title"] = "Dokümanlar"; }
-<section class="panel-content documents-workspace documents-new" aria-labelledby="dokuman-basligi">
-    <h1 id="dokuman-basligi" class="visually-hidden">Dokümanlar</h1>
+<section class="panel-content documents-workspace documents-new" aria-labelledby="panel-sayfa-basligi">
     @if (TempData["GenelBelgeSonucu"] is string belgeMesaji) { <p role="status">@belgeMesaji</p> }
     <link rel="stylesheet" href="~/css/dokumanlar-yeni.css" asp-append-version="true" />
     <section class="document-list" aria-label="Belgeler">
@@ -82,18 +81,19 @@
                         <form id="sablon-form-@sablon.Id" class="template-form" asp-controller="Sablon" asp-action="Kaydet" method="post">
                             <input type="hidden" name="SablonId" value="@sablon.Id" /><input type="hidden" name="Surum" value="@sablon.Surum" />
                             <div class="profile-table-scroll">
-                                <table class="program-information">
-                                    <thead><tr><th scope="col">Ders Kodu / Tür</th><th scope="col">Ders Adı</th><th scope="col">Kredi</th><th scope="col">AKTS</th><th scope="col">Yarıyıl</th></tr></thead>
+                                <table class="program-information template-catalog">
+                                <colgroup><col class="catalog-code" /><col class="catalog-kind" /><col /><col class="catalog-credit" /><col class="catalog-credit" /><col class="catalog-semester" /></colgroup>
+                                    <thead><tr><th scope="col">Ders kodu</th><th scope="col">Tür</th><th scope="col">Ders adı</th><th scope="col">Kredi</th><th scope="col">AKTS</th><th scope="col">Yarıyıl</th></tr></thead>
                                     <tbody class="template-rows">
                                     @for (var i = 0; i < sablon.Dersler.Count; i++)
                                     {
                                         var ders = sablon.Dersler[i];
                                         <tr class="template-row" data-semester-band="@(ders.MufredatYariyili % 2 == 0 ? "even" : "odd")">
                                             <td><input type="hidden" data-field="DersId" name="Dersler[@i].DersId" value="@ders.DersId" /><input type="hidden" data-field="Cikar" name="Dersler[@i].Cikar" value="false" />
-                                                <div class="course-code-kind"><input class="course-code-cell" data-field="Kod" name="Dersler[@i].Kod" value="@ders.Kod" maxlength="50" required aria-label="Ders kodu" />
-                                                <select data-field="Tur" name="Dersler[@i].Tur" required aria-label="Ders türü">
+                                                <input class="course-code-cell" data-field="Kod" name="Dersler[@i].Kod" value="@ders.Kod" maxlength="50" required aria-label="Ders kodu" /></td>
+                                            <td><select data-field="Tur" name="Dersler[@i].Tur" required aria-label="Ders türü">
                                                     <option value="3" selected="@(ders.Tur == 3)">Zorunlu</option><option value="1" selected="@(ders.Tur == 1)">Teknik seçmeli</option><option value="2" selected="@(ders.Tur == 2)">Sosyal seçmeli</option>
-                                                </select></div></td>
+                                                </select></td>
                                             <td><div class="template-course-name"><input data-field="Ad" name="Dersler[@i].Ad" value="@ders.Ad" maxlength="250" required aria-label="Ders adı" /><button type="button" class="text-button template-remove" aria-label="Dersi şablondan çıkar" title="Dersi çıkar">−</button></div></td>
                                             <td><input data-field="Kredi" name="Dersler[@i].Kredi" value="@ders.Kredi?.ToString(CultureInfo.InvariantCulture)" inputmode="decimal" maxlength="12" aria-label="Kredi" /></td>
                                             <td><input data-field="Akts" name="Dersler[@i].Akts" value="@ders.Akts.ToString(CultureInfo.InvariantCulture)" inputmode="decimal" maxlength="12" required aria-label="AKTS" /></td>
@@ -108,7 +108,7 @@
                             <p class="template-message" role="status"></p>
                             <template class="template-new-row">
                                 <tr class="template-row" data-new="true">
-                                    <td><input type="hidden" data-field="DersId" value="" /><input type="hidden" data-field="Cikar" value="false" /><div class="course-code-kind"><input class="course-code-cell" data-field="Kod" maxlength="50" required aria-label="Yeni ders kodu" /><select data-field="Tur" required aria-label="Yeni ders türü"><option value="" disabled selected>Seçin</option><option value="3">Zorunlu</option><option value="1">Teknik seçmeli</option><option value="2">Sosyal seçmeli</option></select></div></td>
+                                    <td><input type="hidden" data-field="DersId" value="" /><input type="hidden" data-field="Cikar" value="false" /><input class="course-code-cell" data-field="Kod" maxlength="50" required aria-label="Yeni ders kodu" /></td><td><select data-field="Tur" required aria-label="Yeni ders türü"><option value="" disabled selected>Seçin</option><option value="3">Zorunlu</option><option value="1">Teknik seçmeli</option><option value="2">Sosyal seçmeli</option></select></td>
                                     <td><div class="template-course-name"><input data-field="Ad" maxlength="250" required aria-label="Yeni ders adı" /><button type="button" class="text-button template-remove" aria-label="Yeni dersi çıkar" title="Dersi çıkar">−</button></div>
                                     </td>
                                     <td><input data-field="Kredi" inputmode="decimal" maxlength="12" aria-label="Yeni ders kredisi" /></td>
@@ -121,11 +121,12 @@
                     else
                     {
                     <div class="profile-table-scroll">
-                        <table class="program-information">
-                            <thead><tr><th scope="col">Ders Kodu / Tür</th><th scope="col">Ders Adı</th><th scope="col">Kredi</th><th scope="col">AKTS</th><th scope="col">Yarıyıl</th></tr></thead>
+                        <table class="program-information template-catalog">
+                                <colgroup><col class="catalog-code" /><col class="catalog-kind" /><col /><col class="catalog-credit" /><col class="catalog-credit" /><col class="catalog-semester" /></colgroup>
+                            <thead><tr><th scope="col">Ders kodu</th><th scope="col">Tür</th><th scope="col">Ders adı</th><th scope="col">Kredi</th><th scope="col">AKTS</th><th scope="col">Yarıyıl</th></tr></thead>
                             <tbody>
-                            @foreach (var ders in sablon.Dersler) { <tr data-semester-band="@(ders.MufredatYariyili % 2 == 0 ? "even" : "odd")"><td class="course-code-cell">@ders.Kod <span>@(ders.Tur == 3 ? "Zorunlu" : ders.Tur == 1 ? "Teknik seçmeli" : "Sosyal seçmeli")</span></td><td>@ders.Ad</td><td>@ders.Kredi?.ToString(CultureInfo.CurrentCulture)</td><td>@ders.Akts</td><td>@ders.MufredatYariyili</td></tr> }
-                            @if (sablon.Dersler.Count == 0) { <tr><td colspan="5">Henüz etkin ders yok.</td></tr> }
+                            @foreach (var ders in sablon.Dersler) { <tr data-semester-band="@(ders.MufredatYariyili % 2 == 0 ? "even" : "odd")"><td class="course-code-cell">@ders.Kod</td><td>@(ders.Tur == 3 ? "Zorunlu" : ders.Tur == 1 ? "Teknik seçmeli" : "Sosyal seçmeli")</td><td>@ders.Ad</td><td>@ders.Kredi?.ToString(CultureInfo.CurrentCulture)</td><td>@ders.Akts</td><td>@ders.MufredatYariyili</td></tr> }
+                            @if (sablon.Dersler.Count == 0) { <tr><td colspan="6">Henüz etkin ders yok.</td></tr> }
                             </tbody>
                         </table>
                     </div>

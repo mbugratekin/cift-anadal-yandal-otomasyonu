@@ -13,7 +13,7 @@
 .chat-workspace .chat-message { position:relative; flex:none; align-self:flex-start; width:fit-content; min-width:11rem; max-width:min(72%,65ch); padding:.8rem 1rem .5rem; border:0; border-radius:17px 17px 17px 5px; background:#fffbed; color:#24374c; box-shadow:0 1px 3px #1531650b; cursor:default; }
 .chat-workspace .chat-message.is-own { align-self:flex-end; margin:0; border-radius:17px 17px 5px 17px; background:#e0eafa; color:#18355e; }
 .chat-workspace .chat-message p { margin:0; line-height:1.65; overflow-wrap:anywhere; white-space:pre-wrap; cursor:text; user-select:text; }
-.chat-workspace .chat-attachment-link { display:block; width:fit-content; max-width:100%; margin-top:.2rem; color:#60728a; font-size:.76rem; font-weight:400; line-height:1.4; text-decoration-color:#aeb8c5; text-underline-offset:2px; overflow-wrap:anywhere; cursor:pointer; }
+.chat-workspace .chat-attachment-link { display:block; width:fit-content; max-width:100%; margin-top:.2rem; color:#60728a; font-size:.76rem; font-weight:400; line-height:1.4; overflow-wrap:anywhere; cursor:pointer; }
 .chat-workspace .chat-attachment-link:hover,.chat-workspace .chat-attachment-link:focus-visible { color:#3f536d; text-decoration-color:currentColor; }
 .chat-workspace .chat-message time { display:flex; justify-content:space-between; gap:1.4rem; color:#60728a; font-size:.7rem; margin:.45rem 0 0; font-variant-numeric:tabular-nums; cursor:default; user-select:text; }
 .chat-workspace .chat-sender { display:block; font-size:.75rem; margin-bottom:.2rem; color:#153165; cursor:default; user-select:text; }

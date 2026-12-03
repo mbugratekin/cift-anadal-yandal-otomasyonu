@@ -43,17 +43,19 @@ Kabul komutlarını ayrı bir PowerShell oturumunda çalıştırın. Örnekteki 
 
 ## Sunum akışı
 
-1. Koordinatör olarak sentetik bir öğrenci kaydı ile kabul dönemi ve protokolünü gösterin.
+1. Koordinatör olarak sentetik bir öğrenci kaydı ile kabul dönemi, geçmiş dönem ders aktarımı (UTF-8 CSV önizlemeli toplu giriş) ve protokolünü gösterin.
 2. Öğrenci olarak kendi ders ve belge kaydını onaya gönderin. Koordinatör olarak inceleyip onaylayın ve öğrencide düzenlemenin kilitlendiğini gösterin.
-3. Bölüm başkanı olarak aynı öğrencinin durumunu ve işlem geçmişini görüntüleyin.
-4. Ayrı gösterim verisinde dayanak maddesiyle bir akademik koşul sürümü kaydedin. Yeni kontrolün uyarısını ve eski kontrolün bağlı kaldığı sürümü gösterin. Güvenlik kontrollerini ve doğrulama kapsamını Tasarım Açıklaması üzerinden anlatın.
+3. Bölüm başkanı olarak aynı öğrencinin durumunu ve işlem geçmişini görüntüleyin; geriye dönüş bağlantısı ve boş onay durumu davranışlarını doğrulayın.
+4. Ayrı gösterim verisinde dayanak maddesiyle bir akademik koşul sürümü kaydedin. Yeni kontrolün uyarısını ve eski kontrolün bağlı kaldığı sürümü gösterin. Güvenlik kontrollerini, 404/413/429 yanıt davranışını ve doğrulama kapsamını [Tasarım Açıklaması](TASARIM_ACIKLAMASI.md) ve [Sunum Notu ve Akademik Teyitler](SUNUM_NOTU_VE_AKADEMIK_TEYITLER.md) üzerinden anlatın.
 
 ## Yayın hazırlığı
 
-- Yayın ortamına HTTPS, ayrı SQL bağlantısı ve web kökünden ayrı, kalıcı bir `Depolama__KokDizin` verin. Uygulama başlangıçta belge ve oturum anahtarı dizinlerinin web köküyle örtüşmediğini ve sembolik bağlantı veya bağlantı noktası kullanmadığını denetler. Depo izinlerini uygulamanın hizmet hesabıyla sınırlandırın. Veritabanı ve bu dizin birlikte yedeklenir. Şema güncellemesi uygulama açılışında kendiliğinden çalışmaz.
+Kurumsal e-posta bu teslimde devre dışıdır. Sunum için önceden hazırlanmış üç test hesabını kullanın. E-posta daveti, parola sıfırlama ve e-posta doğrulaması, kurumsal bağlantı sağlandığında ayrıca açılabilir.
+
+- Yayın ortamına HTTPS, ayrı SQL bağlantısı ve web kökünden ayrı, kalıcı bir `Depolama__KokDizin` verin. Uygulama başlangıçta belge ve oturum anahtarı dizinlerinin web köküyle örtüşmediğini ve sembolik bağlantı veya bağlantı noktası kullanmadığını denetler. Canlı yayın alan adı kesinleştiğinde `appsettings.json` içindeki `AllowedHosts` varsayılanı (`*`) yerine kesinleşen üretim alan adını IIS / ortam yapılandırmasında (`AllowedHosts`) tanımlayın (alan adı kesinleşene dek canlı yayın öncesi açık madde olarak tutulur). Depo izinlerini uygulamanın hizmet hesabıyla sınırlandırın. Veritabanı ve bu dizin birlikte yedeklenir. Şema güncellemesi uygulama açılışında kendiliğinden çalışmaz.
 - Dosya taraması için sunucu üzerinde yerel ClamAV servisi ve `BelgeTaramasi__ClamAvPort` ayarı gerekir. Staging ve Production, temiz tarama sonucu alamazsa yeni dosyayı kaydetmez. Kullanılacak ortamda belge yükleme ve indirme akışını yayın öncesi doğrulayın.
-- Teslim e-postasındaki üç hesabın girişini ve doğru rol ekranına ulaştığını doğrulayın. Kaynak paketi ve erişim bilgileri yetkili alıcıyla proje teslim kanalından paylaşılır. Sunum öncesi son kontrol, canlı adreste normal kullanım akışlarıyla yapılır.
+- Teslim e-postasındaki üç hesabın girişini, IIS/reverse proxy katmanının üreteceği 413 dahil hata yanıtlarını ve doğru rol ekranına ulaştığını doğrulayın. Kaynak paketi ve erişim bilgileri yetkili alıcıyla proje teslim kanalından paylaşılır. Canlı prova adımları ve gönderilmeye hazır taslak metin [Canlı Prova ve Teslim E-posta Taslağı](CANLI_PROVA_VE_TESLIM_EPOSTA_TASLAGI.md) dosyasındadır.
 
 ## Yalıtılmış ortamda son doğrulama
 
-Windows Server ve SQL Server üzerinde çevrimdışı kurulan teslim adayının Release derlemesi sıfır uyarı ve sıfır hata ile tamamlandı. Kabul paketindeki 36 testin tamamı geçti. Ayrı pasif HTTPS kontrolünün kapsamı ve açık yayın kontrolleri Tasarım Açıklaması’nda yer alır.
+Güncel aday sürüm için yerel Release derlemesi, .NET/SQL kabul testleri, CSV önizleme birim testleri ve gerçek tarayıcı kontrollerinin çıktıları teslim klasöründeki `.trx` ve `.log` dosyalarında tutulur. Resmî teyit bekleyen akademik başlıklar [Sunum Notu ve Akademik Teyitler](SUNUM_NOTU_VE_AKADEMIK_TEYITLER.md) dosyasında, önceki çalışma tarihçesi ve kapsam sınırları [Tasarım Açıklaması](TASARIM_ACIKLAMASI.md) içinde özetlenmiştir.

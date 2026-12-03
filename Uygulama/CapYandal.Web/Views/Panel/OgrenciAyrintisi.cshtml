@@ -1,8 +1,7 @@
 @model CapYandal.Web.Models.PanelModel
 @using System.Globalization
 @{ ViewData["Title"] = "Öğrenci ayrıntısı"; var ogrenci = Model.OgrenciAyrintisi!; }
-<section class="panel-content" aria-labelledby="ayrinti-basligi">
-    <h1 id="ayrinti-basligi" class="visually-hidden">Öğrenci ayrıntısı</h1>
+<section class="panel-content student-detail-page" aria-labelledby="panel-sayfa-basligi">
     <p><a class="student-back" asp-action="Ogrenciler">Öğrenci listesine geri dön</a></p>
     <section class="student-profile" aria-label="Öğrenci bilgileri">
         <div class="student-photo-area">

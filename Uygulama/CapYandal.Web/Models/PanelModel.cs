@@ -56,8 +56,11 @@ public sealed record SablonSatirModel(string Ad, string Program, string? AnaDal)
     public string Surum { get; init; } = "";
 }
 
+public sealed record BekleyenIslerModel(int DersListeleri, int Notlar, int Evraklar);
+
 public sealed record PanelModel(string Baslik, IReadOnlyList<string> Bolumler)
 {
+    public BekleyenIslerModel? BekleyenIsler { get; init; }
     public IReadOnlyList<PersonelGorevSecenegi> PersonelGorevlileri { get; init; } = [];
     public string KullaniciAdi { get; init; } = string.Empty;
     public string? OgrenciNo { get; init; }

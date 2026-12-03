@@ -1,8 +1,7 @@
 @model CapYandal.Web.Models.PanelModel
 @using CapYandal.Web.Security
 @{ ViewData["Title"] = "Hesap Yönetimi"; }
-<section class="panel-content" aria-labelledby="hesap-basligi">
-    <h1 id="hesap-basligi" class="visually-hidden">Hesap Yönetimi</h1>
+<section class="panel-content" aria-labelledby="panel-sayfa-basligi">
     <form class="personel-hesap-form staff-create-form" asp-controller="PersonelHesap" asp-action="Hazirla" method="post">
         <div class="personel-devir-fields">
             <label>Ad<input name="Ad" maxlength="128" required autocomplete="off" /></label>

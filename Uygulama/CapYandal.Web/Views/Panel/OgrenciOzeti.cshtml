@@ -15,9 +15,9 @@
             <a asp-action="DersGecmisi" asp-route-programId="@Model.ProgramId">Not takibine dön</a>
             <button type="button" id="ozeti-yazdir">Yazdır / PDF kaydet</button>
         </nav>
-        <header><p>Selçuk Üniversitesi · Bilgisayar Mühendisliği</p>
+        <header><p>Selçuk Üniversitesi (Bilgisayar Mühendisliği)</p>
             <h1>Öğrenci ders özeti</h1>
-            <p><strong>@Model.AdSoyad</strong> · @Model.OgrenciNo · @Model.Program</p>
+            <p><strong>@Model.AdSoyad</strong> (@Model.OgrenciNo) | @Model.Program</p>
         </header>
         <partial name="_DersIlerlemesi" model="Model.Ilerleme" />
     </main>

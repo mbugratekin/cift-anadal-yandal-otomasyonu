@@ -1,7 +1,14 @@
 @model CapYandal.Web.Models.ParolaDegistirModel
-@{ ViewData["Title"] = "Parola değiştir"; }
-<section class="account-box" aria-labelledby="parola-basligi">
-    <h1 id="parola-basligi">Parola değiştir</h1>
+@{
+    ViewData["Title"] = "Parola değiştir";
+    var ortakBaslik = User.Identity?.IsAuthenticated == true &&
+        Context.Items[CapYandal.Web.Security.HesapOturumu.ErisimAnahtari] is CapYandal.Web.Security.HesapErisimDurumu { OgrenciKurulumuGerekli: false };
+}
+<section class="account-box" aria-labelledby="@(ortakBaslik ? "panel-sayfa-basligi" : "parola-basligi")">
+    @if (!ortakBaslik)
+    {
+        <h1 id="parola-basligi">Parola değiştir</h1>
+    }
     <p>Yeni parola 8–20 karakter arasında olmalı; büyük ve küçük harf, rakam ve özel karakter içermelidir.</p>
     <form asp-action="ParolaDegistir" method="post" class="password-change-form" novalidate>
         <partial name="_TekFormHatasi" />
@@ -17,6 +24,8 @@
             <label asp-for="YeniParolaTekrar"></label>
             <input asp-for="YeniParolaTekrar" autocomplete="new-password" />
         </div>
+        <partial name="_ParolaGoster" model='@("MevcutParola YeniParola YeniParolaTekrar")' />
         <button type="submit" class="primary-button">Parolayı değiştir</button>
     </form>
 </section>
+@section Scripts { <script src="~/js/password-visibility.js" asp-append-version="true" defer></script> }

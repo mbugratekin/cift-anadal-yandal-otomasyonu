@@ -3,8 +3,12 @@
 @using CapYandal.Web.Services.Belgeler
 @using CapYandal.Web.Data.Entities
 @{ ViewData["Title"] = "Not Takibi"; }
-<section class="panel-content">
-    @if (User.IsInRole(UygulamaRolleri.Koordinator))
+<section class="panel-content" aria-labelledby="panel-sayfa-basligi">
+    @if (ViewData["BekleyenFiltresi"] is true)
+    {
+        <p><a asp-action="DersNotTakibi">Tüm öğrencileri göster</a></p>
+    }
+    else if (User.IsInRole(UygulamaRolleri.Koordinator))
     {
         <details class="student-action-section">
             <summary>Eksik dönem sonu transkriptleri</summary>
@@ -40,9 +44,9 @@
     <div class="profile-table-scroll"><table class="program-information grade-student-roster">
         <thead><tr><th>Öğrenci No</th><th>Adı Soyadı</th><th>Program</th></tr></thead>
         <tbody>@foreach(var student in Model.Ogrenciler) {
-            <tr class="@(!student.AktifMi ? "is-passive" : "")"><td><a asp-action="DersGecmisi" asp-route-programId="@student.ProgramId">@student.OgrenciNo</a></td><td><a asp-action="DersGecmisi" asp-route-programId="@student.ProgramId">@student.AdSoyad</a></td><td>@student.Tur</td></tr>
+            <tr class="@(!student.AktifMi ? "is-passive" : "")"><td><a asp-action="DersGecmisi" asp-route-programId="@student.ProgramId" asp-route-bekleyen="@(ViewData["BekleyenFiltresi"] is true ? "true" : null)">@student.OgrenciNo</a></td><td><a asp-action="DersGecmisi" asp-route-programId="@student.ProgramId" asp-route-bekleyen="@(ViewData["BekleyenFiltresi"] is true ? "true" : null)">@student.AdSoyad</a></td><td>@student.Tur</td></tr>
         }
-        <tr class="grade-student-empty" hidden="@(Model.Ogrenciler.Count > 0)"><td colspan="3">Aradığınız öğrenci kaydı bulunamadı</td></tr></tbody>
+        <tr class="grade-student-empty" hidden="@(Model.Ogrenciler.Count > 0)"><td colspan="3">@(ViewData["BekleyenFiltresi"] is true ? "Onay bekleyen not bulunamadı." : "Aradığınız öğrenci kaydı bulunamadı")</td></tr></tbody>
     </table></div>
 </section>
 @section Scripts { <script src="~/js/ders-not-arama.js" asp-append-version="true" defer></script> }

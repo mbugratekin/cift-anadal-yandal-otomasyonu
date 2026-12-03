@@ -1,6 +1,10 @@
 @model CapYandal.Web.Models.PanelModel
 @{ var panel=Model.EvrakPaneli!; ViewData["Title"]="Öğrenci Evrakları"; }
-<section class="panel-content student-programs archive-workspace" aria-label="Öğrenci Evrakları">
+<section class="panel-content student-programs archive-workspace" aria-labelledby="panel-sayfa-basligi">
+    @if (ViewData["BekleyenFiltresi"] is true)
+    {
+        <p><a asp-action="Evrak">Tüm evrakları göster</a></p>
+    }
     <div class="archive-toolbar">
     @if(!Model.OgrenciMi && panel.Baglamlar.Count > 1) {
         <label class="archive-search-label">Öğrenci ara<input type="search" class="archive-search" placeholder="Öğrenci no veya ad soyad" autocomplete="off" maxlength="128" /></label>
@@ -23,11 +27,12 @@
     }
     <div class="archive-detail">
         @foreach(var context in panel.Baglamlar) {
-            <div id="arsiv-@context.ProgramId" class="archive-student-content" hidden="@(context != panel.Baglamlar[0])"><h2 class="archive-student-heading">@context.Ogrenci @context.OgrenciNo</h2><partial name="_EvrakPaneli" model="context" />
+            <div id="arsiv-@context.ProgramId" class="archive-student-content" hidden="@(context != panel.Baglamlar[0])"><h2 class="archive-student-heading">@context.Ogrenci @context.OgrenciNo</h2>
+                @if(ViewData["BekleyenFiltresi"] is not true || context.Dosyalar.Count > 0) { <partial name="_EvrakPaneli" model="context" /> }
                 @foreach(var history in context.GecmisDonemler) { <partial name="_EvrakPaneli" model="history" /> }
             </div>
         }
-        @if(panel.Baglamlar.Count == 0) { <p>Öğrenci kaydı bulunamadı.</p> }
+        @if(panel.Baglamlar.Count == 0) { <p>@(ViewData["BekleyenFiltresi"] is true ? "Onay bekleyen evrak bulunamadı." : "Öğrenci kaydı bulunamadı.")</p> }
     </div>
     </div>
 </section>

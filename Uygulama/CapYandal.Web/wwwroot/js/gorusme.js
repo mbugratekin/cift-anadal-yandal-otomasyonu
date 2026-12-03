@@ -10,8 +10,8 @@ function gorusmeMetniniCoz(text) {
     const lines = text.trim().split(/\r?\n/).map(x => x.trim()).filter(Boolean);
     if (!lines.length) return { blok: "", oda: "", araliklar: [] };
     const onlySchedule = /^(pazartesi|salı|çarşamba|perşembe|cuma|cumartesi|pazar)\s*:?\s*\d/u.test(lines[0].toLocaleLowerCase("tr-TR"));
-    const first = onlySchedule ? "" : lines.shift(), location = first.match(/^(.*?)\s*(?:[·,|–-]\s*)?\bOda(?:\s*:\s*|\s+)(.+)$/iu);
-    const blok = location ? location[1].replace(/[·,|–\s-]+$/u, "").trim() : first;
+    const first = onlySchedule ? "" : lines.shift(), location = first.match(/^(.*?)\s*(?:[\u00b7,|–-]\s*)?\bOda(?:\s*:\s*|\s+)(.+)$/iu);
+    const blok = location ? location[1].replace(/[\u00b7,|–\s-]+$/u, "").trim() : first;
     const oda = location ? location[2].trim() : "";
     if (blok.length > 80 || oda.length > 80 || lines.length > 32) throw new Error("Konum en fazla 80, gün–saat satırları en fazla 32 olabilir.");
     const days = ["pazartesi", "salı", "çarşamba", "perşembe", "cuma", "cumartesi", "pazar"];

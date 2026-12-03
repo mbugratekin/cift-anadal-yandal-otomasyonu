@@ -9,7 +9,7 @@
                 <dt>E-posta</dt><dd>@(person.IletisimEpostasi ?? "Henüz belirtilmedi")</dd>
                 <dt>Odası</dt>
                 <dd>@(string.IsNullOrWhiteSpace(person.Blok) && string.IsNullOrWhiteSpace(person.Oda) ? "Henüz belirtilmedi" : person.Blok)
-                    @(string.IsNullOrWhiteSpace(person.Oda) ? "" : "· Oda " + person.Oda)</dd>
+                    @(string.IsNullOrWhiteSpace(person.Oda) ? "" : "| Oda " + person.Oda)</dd>
                 <dt>Görüşme Saatleri</dt>
                 <dd>@foreach(var range in person.Araliklar) { <div>@range.Metin</div> }
                     @if(person.Araliklar.Count == 0) { <span>Henüz belirtilmedi</span> }</dd>

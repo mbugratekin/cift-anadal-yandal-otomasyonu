@@ -1,5 +1,12 @@
 @model CapYandal.Web.Models.DonemYonetimiPaneli
-@{ var yazabilir = User.IsInRole(CapYandal.Web.Security.UygulamaRolleri.Koordinator); }
+@{
+    var yazabilir = User.IsInRole(CapYandal.Web.Security.UygulamaRolleri.Koordinator);
+    if (!yazabilir && Model.Durum == "Normal" && !Model.Izinler.Any()
+        && TempData.Peek("Basari") is not string && TempData.Peek("Hata") is not string)
+    {
+        return;
+    }
+}
 <section class="student-action-section" aria-labelledby="donem-durumu-basligi">
     <h2 id="donem-durumu-basligi">Kayıt Dondurma</h2>
     @if(Model.Durum != "Normal") { <p>İşlem dönemindeki durum: <strong>@Model.Durum</strong></p> }

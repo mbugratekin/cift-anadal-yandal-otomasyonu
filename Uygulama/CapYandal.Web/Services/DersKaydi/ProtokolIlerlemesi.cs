@@ -151,7 +151,7 @@ public static class ProtokolIlerlemeKurali
                 inceleme.Add($"{zorunlu.Kod} dersinin kayıtlı AKTS değeri protokolle uyuşmuyor.");
                 aday = default;
             }
-            satirlar.Add(new($"{zorunlu.Kod} · {zorunlu.Ad}", zorunlu.Akts,
+            satirlar.Add(new($"{zorunlu.Kod} | {zorunlu.Ad}", zorunlu.Akts,
                 aday.Ders?.Kod, aday.Dipnot?.No));
         }
 
@@ -166,7 +166,7 @@ public static class ProtokolIlerlemeKurali
                 var aday = i < uygun.Length ? uygun[i] : default;
                 if (aday.Ders is not null) adaylar.Remove(aday.Ders.Kod);
                 satirlar.Add(new($"{yuva.Yariyil}. yarıyıl {(yuva.Tur == DersTuru.Sosyal ? "sosyal" : "teknik")} seçmeli {i + 1}", yuva.Akts,
-                    aday.Ders is null ? null : $"{aday.Ders.Kod} · {aday.Ders.Ad}", aday.Dipnot?.No));
+                    aday.Ders is null ? null : $"{aday.Ders.Kod} | {aday.Ders.Ad}", aday.Dipnot?.No));
             }
         }
         return new(satirlar, inceleme);

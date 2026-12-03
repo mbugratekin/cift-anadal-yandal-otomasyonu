@@ -266,7 +266,7 @@ public static partial class DenetimGorunumu
             {
                 var once = Deger(Alan(oncekiKural, anahtar));
                 var sonra = Deger(Alan(sonrakiKural, anahtar));
-                if (once != sonra) degisiklikler.Add(new($"{baslik} · {ad}", once, sonra));
+                if (once != sonra) degisiklikler.Add(new($"{baslik} | {ad}", once, sonra));
             }
         }
     }
@@ -309,7 +309,7 @@ public static partial class DenetimGorunumu
             {
                 var eskiDeger = Alan(eskiDers, anahtar);
                 var yeniDeger = Alan(yeniDers, anahtar);
-                if (eskiDeger != yeniDeger) sonuc.Add(new($"{kod} · {baslik}", eskiDeger, yeniDeger));
+                if (eskiDeger != yeniDeger) sonuc.Add(new($"{kod} | {baslik}", eskiDeger, yeniDeger));
             }
         }
         return sonuc;

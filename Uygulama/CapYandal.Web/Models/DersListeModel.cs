@@ -30,6 +30,8 @@ public sealed record DersDenemeGecmisSatiri(int SurumNo, string? Not, CapYandal.
 { public decimal? SayisalNot { get; init; } }
 public sealed record DersDenemePaneli(Guid ProgramId, Guid DonemId, bool Koordinator, IReadOnlyList<DersDenemeSatiri> Satirlar,
     IReadOnlyList<DersGorunumSatiri>? Dersler = null);
+public sealed record DersGecmisiDonemi(Guid ProgramId, Guid DonemId, int Yil, int Yariyil, string Baslik,
+    bool Onayli, bool GecmisAktarimiMi, IReadOnlyList<DersGorunumSatiri> Kalemler, IReadOnlyList<DersDenemeSatiri> Denemeler);
 public sealed record DersIptalSatiri(string Kod, string Ad, DateTimeOffset Ani, string Gerekce);
 public sealed record DersPanelModel(int Yil, int Yariyil, bool KayitAcik, IReadOnlyList<DersPanelListesi> Listeler);
 public sealed record DersTabloModel(IReadOnlyList<DersGorunumSatiri> Satirlar, bool Duzenlenebilir, bool Onayli, bool Sonuc,

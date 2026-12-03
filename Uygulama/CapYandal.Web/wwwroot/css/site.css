@@ -135,10 +135,10 @@ p { max-width: 72ch; margin-block: 0 0.8rem; }
 /* Personel öğrenci ayrıntısı: ana sayfanın ölçülerini değiştirmeden kompakt satırlar. */
 .student-profile[aria-label="Öğrenci bilgileri"] .student-information dt,
 .student-profile[aria-label="Öğrenci bilgileri"] .student-information dd { padding: 0.35rem 0.8rem; }
-.panel-content[aria-labelledby="ayrinti-basligi"] > p > a,
-.panel-content[aria-labelledby="ayrinti-basligi"] > p > a:visited,
-.panel-content[aria-labelledby="ayrinti-basligi"] > p > a:hover,
-.panel-content[aria-labelledby="ayrinti-basligi"] > p > a:focus { color: var(--academic-navy); }
+.panel-content.student-detail-page > p > a,
+.panel-content.student-detail-page > p > a:visited,
+.panel-content.student-detail-page > p > a:hover,
+.panel-content.student-detail-page > p > a:focus { color: var(--academic-navy); }
 .profile-table-scroll { overflow-x: auto; }
 #personal-email-form { width: 100%; }
 #personal-email { width: 100%; min-width: 0; border: 0; background: transparent; padding: 0; color: var(--academic-navy); font: inherit; }
@@ -217,6 +217,7 @@ code { overflow-wrap: anywhere; }
 .account-nav a:focus-visible, .account-nav button:focus-visible { outline: 2px solid var(--academic-yellow); outline-offset: 2px; }
 .account-nav form { margin: 0; }
 .account-box { max-width: 30rem; margin: 2rem auto; padding: 2rem; background: var(--academic-navy); color: #fff; border: 2px solid var(--academic-yellow); border-radius: 3px; box-shadow: 0 5px 25px #0003; }
+.application-page .account-box :is(h1,h2,h3) { color: #fff; }
 .account-box h1 { font-size: 18px; }
 .account-box a { color: var(--academic-yellow); }
 .account-box a:focus-visible, .account-box button:focus-visible { outline-color: var(--academic-yellow); }
@@ -382,13 +383,17 @@ input:focus-visible, button:focus-visible { outline: 3px solid var(--academic-na
 .documents-workspace .template-list > summary { font-weight: 700; }
 .documents-workspace .program-information { table-layout: fixed; }
 .documents-workspace .program-information th { background: #fff; }
-.documents-workspace .program-information th:first-child, .documents-workspace .program-information td:first-child { width: 28%; }
-.documents-workspace .program-information th:nth-child(n+3), .documents-workspace .program-information td:nth-child(n+3) { width: 9%; }
+.documents-workspace .template-catalog { width:min(100%,64rem); min-width:41rem; }
+.documents-workspace .catalog-code { width:7rem; }
+.documents-workspace .catalog-kind { width:9rem; }
+.documents-workspace .catalog-credit { width:4.2rem; }
+.documents-workspace .catalog-semester { width:5rem; }
+.application-page .documents-workspace .template-catalog :is(th,td):nth-child(n+4),
+.application-page .documents-workspace .template-catalog input:is([data-field="Kredi"],[data-field="Akts"],[data-field="MufredatYariyili"]) { text-align:center; }
 .documents-workspace .program-information tr[data-semester-band="odd"] > td { background: #eaf3fc; }
 .documents-workspace .program-information tr[data-semester-band="even"] > td { background: #fff7df; }
-.documents-workspace .course-code-kind { display: flex; align-items: center; }
-.application-page .documents-workspace .course-code-kind input[data-field="Kod"] { width: 40%; }
-.documents-workspace .course-code-kind select { width: 60%; min-width: 0; border: 0; background: transparent; color: var(--academic-navy); font: inherit; height: 2rem; }
+.application-page .documents-workspace .template-catalog :is(input[data-field="Kod"],select[data-field="Tur"]) { width:100%; min-width:0; max-width:100%; box-sizing:border-box; }
+.documents-workspace .template-catalog select[data-field="Tur"] { border:0; background:transparent; color:var(--academic-navy); font:inherit; height:2rem; }
 .application-page .documents-workspace .template-form input[data-field="Ad"], .application-page .documents-workspace .template-form input[data-field="Kredi"], .application-page .documents-workspace .template-form input[data-field="Akts"] { max-width: none; width: 100%; }
 .documents-workspace .template-form input[data-field="MufredatYariyili"] { text-align: center; }
 .documents-workspace .template-actions { flex-direction: row; align-items: stretch; gap: 0; }
@@ -504,7 +509,7 @@ input:focus-visible, button:focus-visible { outline: 3px solid var(--academic-na
 .audit-raw { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.65rem; }
 .audit-raw h3 { margin:.2rem 0; font-size:.76rem; }
 .audit-value summary { width:max-content; color:#264f83; cursor:pointer; font-size:.8rem; font-weight:600; }
-.audit-value summary:hover { text-decoration:underline; }
+.audit-value summary:hover { color:var(--academic-blue); }
 .audit-value code { display:block; max-height:9rem; margin-top:.3rem; padding:0; overflow:auto; border:0; border-radius:0; background:transparent; color:inherit; font:400 .7rem/1.45 ui-monospace,SFMono-Regular,Consolas,monospace; overflow-wrap:anywhere; white-space:pre-wrap; }
 .audit-empty { color:#7b8797; }
 .audit-pagination { display:flex; align-items:center; justify-content:center; gap:.75rem; padding:1rem 0 .5rem; }
@@ -722,7 +727,7 @@ input:focus-visible, button:focus-visible { outline: 3px solid var(--academic-na
 .course-approved-status-card .status-period { font-size:.88rem; font-weight:600; color:#2e6940; }
 .course-approved-status-card .status-card-message { margin:0 0 .5rem; font-size:.92rem; line-height:1.55; color:#144d27; }
 .course-approved-status-card .status-card-action { margin:0; font-size:.88rem; color:#235d35; }
-.course-approved-status-card a.text-link { color:#153165; font-weight:700; text-decoration:underline; text-underline-offset:3px; }
+.course-approved-status-card a.text-link { color:#153165; font-weight:700; }
 .course-approved-status-card a.text-link:hover { color:#244c8f; }
 .course-summary-preview h3 { font-size:1rem; margin:1.2rem 0 .5rem; color:#153165; }
 .approval-decision-banner { background:#fff8e4; border:1px solid #e5d6a7; border-radius:6px; padding:.65rem .9rem; margin:.8rem 0; font-size:.88rem; color:#5a430e; }
@@ -775,7 +780,23 @@ input:focus-visible, button:focus-visible { outline: 3px solid var(--academic-na
 .application-page .grade-row .grade-send { color:#153165; font-weight:600; }
 .application-page .grade-row td:has(input[name="Not"]:not([readonly])) { cursor:text; }
 .application-page .grade-row input[name="Not"] { width:100%; min-width:3rem; }
-.application-page .course-history-totals { margin-top:1.2rem; }
+.application-page .course-history-totals {
+    width:auto;
+    max-width:100%;
+    margin:0 0 1rem;
+}
+.application-page .course-history-totals :is(th,td) {
+    padding:.42rem .65rem;
+    vertical-align:middle;
+}
+.application-page .course-history-totals :is(th,td):not(:first-child) {
+    text-align:center;
+    font-variant-numeric:tabular-nums;
+}
+.application-page .course-history-totals thead th:nth-child(n+3) { white-space:nowrap; }
+@media (max-width: 360px) {
+    .application-page .course-history-totals :is(th,td) { padding-inline:.4rem; }
+}
 .application-page .history-import-body>.muted { max-width:none; }
 .application-page .history-import-close { margin-top:.8rem; }
 .application-page .audit-table td { overflow-wrap:anywhere; word-break:break-word; }
@@ -879,6 +900,49 @@ input:focus-visible, button:focus-visible { outline: 3px solid var(--academic-na
 .period-management-form button { width:auto; white-space:normal; }
 .period-management-form textarea { max-width:100%; width:19rem; }
 .period-permission-record { padding:.5rem 0; border-bottom:1px solid #d4dae3; }
+@media (max-width: 700px) {
+    .period-management-form[data-protokol-form] > label { min-width:0; max-width:100%; }
+    .period-management-form[data-protokol-form] select { max-width:100%; }
+}
 :is(.login-page,.application-page) input[type=password] { direction:ltr; text-align:left; unicode-bidi:plaintext; }
 
 .application-page .student-approval-results .course-selected .course-approved .course-row-status { color: #000; }
+
+.application-page .panel-content :is(input, select, textarea):focus-visible {
+    outline: 2px solid var(--academic-navy);
+    outline-offset: 2px;
+}
+.application-page .account-box :is(input, select, textarea):focus-visible,
+.application-page #personal-email:focus-visible,
+.login-page .login-card .form-field input:focus-visible {
+    outline: 2px solid var(--academic-yellow);
+    outline-offset: 2px;
+}
+
+.audit-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: .6rem .9rem;
+    margin-bottom: 1rem;
+}
+.audit-filters label { display: grid; gap: .3rem; max-width: 100%; }
+.audit-filters :is(input, button, a) { min-height: 2.5rem; }
+.audit-filters a { display: inline-flex; align-items: center; }
+.application-page .grade-row .grade-send:focus-visible { outline: 2px solid var(--academic-navy); outline-offset: 2px; }
+
+@media (max-width: 700px) {
+    .login-page .login-card .form-field input,
+    .application-page :is(.account-box, .audit-filters, .course-picker, .approval-student-search, .archive-search-label,
+        .evrak-panel, .student-filters, .course-grades, .gecmis-aktarim) :is(input:not([type=checkbox]), select, textarea) {
+        font-size: 16px;
+    }
+    .application-page .course-picker { width: calc(100vw - 1rem); max-height: 90dvh; }
+    .application-page .course-picker .course-add { min-width: 44px; min-height: 44px; }
+    .application-page .course-picker .course-close {
+        position: sticky;
+        bottom: 0;
+        min-height: 44px;
+    }
+    .audit-filters label:first-child { flex: 1 1 100%; }
+}

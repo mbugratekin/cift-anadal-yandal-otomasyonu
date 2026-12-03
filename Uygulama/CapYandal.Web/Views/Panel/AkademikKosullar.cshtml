@@ -1,8 +1,7 @@
 @model CapYandal.Web.Models.PanelModel
 @{ ViewData["Title"] = "Akademik Koşullar"; var kapi = Model.KayitKapisi!; var yonetebilir = User.IsInRole(CapYandal.Web.Security.UygulamaRolleri.Koordinator); }
 <link rel="stylesheet" href="~/css/akademik-kosullar.css" asp-append-version="true" />
-<section class="panel-content documents-workspace academic-page" aria-labelledby="akademik-basligi">
-    <h1 id="akademik-basligi" class="visually-hidden">Akademik Koşullar</h1>
+<section class="panel-content documents-workspace academic-page" aria-labelledby="panel-sayfa-basligi">
     <section class="registration-section academic-term-section" aria-labelledby="islem-donemi-basligi">
         <h2 id="islem-donemi-basligi">Akademik Dönem ve Ders Kaydı</h2>
         @if (TempData["Basari"] is string donemMesaji) { <p role="status">@donemMesaji</p> }

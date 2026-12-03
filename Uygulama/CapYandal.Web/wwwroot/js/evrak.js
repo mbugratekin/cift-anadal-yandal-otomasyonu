@@ -37,7 +37,7 @@
             return false;
         }
         const file = list[0];
-        name.textContent = file.name + " · " + sizeText(file.size);
+        name.textContent = file.name + " (" + sizeText(file.size) + ")";
         remove.hidden = false;
         status.textContent = "";
         return true;

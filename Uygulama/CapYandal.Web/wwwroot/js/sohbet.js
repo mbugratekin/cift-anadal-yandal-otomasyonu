@@ -82,7 +82,7 @@ if(chatForm&&chatMessages) {
         const time=document.createElement('time'),date=document.createElement('span'),hour=document.createElement('span'),when=new Date(row.ani);
         time.dateTime=row.ani;date.textContent=when.toLocaleDateString('tr-TR',{timeZone:'Europe/Istanbul',day:'numeric',month:'long'});
         hour.textContent=when.toLocaleTimeString('tr-TR',{timeZone:'Europe/Istanbul',hour:'2-digit',minute:'2-digit'}).replace(':','.');time.append(date,hour);if(row.metin)article.append(content);
-        if(row.ek){const link=document.createElement('a'),url='/Sohbet/Ek?id='+encodeURIComponent(row.ek.id),pdf=/\.pdf$/i.test(row.ek.dosyaAdi);link.className='chat-attachment-link';link.href=url+(pdf?'&onizle=true':'');link.textContent=row.ek.dosyaAdi+' ('+Math.ceil(row.ek.boyutBayt/1024)+' KB)'+(pdf?' · Önizle':'');if(pdf){link.target='_blank';link.rel='noopener';}article.append(link);if(pdf){const download=document.createElement('a');download.className='chat-attachment-link';download.href=url;download.textContent='İndir';article.append(download);}}
+        if(row.ek){const link=document.createElement('a'),url='/Sohbet/Ek?id='+encodeURIComponent(row.ek.id),pdf=/\.pdf$/i.test(row.ek.dosyaAdi);link.className='chat-attachment-link';link.href=url+(pdf?'&onizle=true':'');link.textContent=row.ek.dosyaAdi+' ('+Math.ceil(row.ek.boyutBayt/1024)+' KB)'+(pdf?' | Önizle':'');if(pdf){link.target='_blank';link.rel='noopener';}article.append(link);if(pdf){const download=document.createElement('a');download.className='chat-attachment-link';download.href=url;download.textContent='İndir';article.append(download);}}
         article.append(time);
         return article;
     }

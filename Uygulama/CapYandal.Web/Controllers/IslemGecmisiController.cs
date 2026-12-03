@@ -15,8 +15,13 @@ public sealed class IslemGecmisiController(AppDbContext db, PanelModelServisi pa
 {
     // İşlem geçmişi: salt okunur ve sınırlı sayfalama ile eski/yeni değerler gösterilir.
     [HttpGet]
-    public async Task<IActionResult> Index(int sayfa = 0, CancellationToken ct = default, int? sayfaNo = null)
+    public async Task<IActionResult> Index(int sayfa = 0, CancellationToken ct = default, int? sayfaNo = null,
+        string? ogrenci = null, DateOnly? baslangic = null, DateOnly? bitis = null)
     {
+        ogrenci = ogrenci?.Trim();
+        if (!ModelState.IsValid || ogrenci?.Length > 128 || baslangic > bitis ||
+            baslangic == DateOnly.MinValue || bitis == DateOnly.MaxValue)
+            return BadRequest("Öğrenci aramasını ve tarih aralığını kontrol edin.");
         if (sayfaNo is { } numara)
         {
             if (numara < 1) return BadRequest("Geçerli bir geçmiş sayfası seçin.");
@@ -27,7 +32,40 @@ public sealed class IslemGecmisiController(AppDbContext db, PanelModelServisi pa
         var model = await panels.HazirlaAsync(User, coordinator ? "Koordinatör" : "Bölüm Başkanı",
             coordinator ? PanelBolumleri.Koordinator : PanelBolumleri.Baskan, ct: ct);
         if (model is null) return Challenge();
-        var query = from row in db.DegisiklikGecmisi.AsNoTracking()
+        var records = db.DegisiklikGecmisi.AsNoTracking();
+        if (baslangic is { } first)
+        {
+            var min = GunBaslangici(first);
+            records = records.Where(row => row.IslemAni >= min);
+        }
+        if (bitis is { } last)
+        {
+            var max = GunBaslangici(last.AddDays(1));
+            records = records.Where(row => row.IslemAni < max);
+        }
+        if (!string.IsNullOrEmpty(ogrenci))
+        {
+            var targets = from program in db.OgrenciProgramlari
+                join student in db.Users on program.OgrenciId equals student.Id
+                where (student.OgrenciNo != null && student.OgrenciNo.Contains(ogrenci)) ||
+                    ((student.Ad ?? "") + " " + (student.Soyad ?? "")).Contains(ogrenci)
+                select program.Id;
+            var keysForStudent = targets
+                .Concat(db.DersSecimleri.Where(x => targets.Contains(x.ProgramId)).Select(x => x.Id))
+                .Concat(db.DersDenemeleri.Where(x => targets.Contains(x.ProgramId)).Select(x => x.Id))
+                .Concat(db.ProgramTakipNotlari.Where(x => targets.Contains(x.ProgramId)).Select(x => x.Id))
+                .Concat(db.ProgramDonemIzinleri.Where(x => targets.Contains(x.ProgramId)).Select(x => x.Id))
+                .Concat(db.Belgeler.Where(x => x.ProgramId.HasValue && targets.Contains(x.ProgramId.Value)).Select(x => x.Id))
+                .Concat(db.EkBelgeIstekleri.Where(x => targets.Contains(x.ProgramId)).Select(x => x.Id))
+                .Concat(from request in db.DersDuzeltmeTalepleri
+                    join list in db.DersSecimleri on request.ListeId equals list.Id
+                    where targets.Contains(list.ProgramId) select request.Id);
+            records = records.Where(row => keysForStudent.Select(x => x.ToString()).Contains(row.VarlikAnahtari) ||
+                targets.Any(id => row.VarlikAnahtari.StartsWith(id.ToString() + "/") ||
+                    (row.OncekiDeger != null && row.OncekiDeger.Contains("\"ProgramId\":\"" + id.ToString() + "\"")) ||
+                    (row.YeniDeger != null && row.YeniDeger.Contains("\"ProgramId\":\"" + id.ToString() + "\""))));
+        }
+        var query = from row in records
             join actor in db.Users.AsNoTracking() on row.YapanKullaniciId equals (Guid?)actor.Id into actors
             from user in actors.DefaultIfEmpty()
             orderby row.IslemAni descending, row.Id descending
@@ -80,8 +118,14 @@ public sealed class IslemGecmisiController(AppDbContext db, PanelModelServisi pa
                 eski, yeni);
         }).ToList();
         ViewData["PanelBasligi"] = model.Baslik;
-        return View(model with { AktifBolum = "İşlem Geçmişi", DenetimGecmisi = new(sayfa, sayfa + 1 < pages, rows) { ToplamKayit = total } });
+        return View(model with { AktifBolum = "İşlem Geçmişi", DenetimGecmisi = new(sayfa, sayfa + 1 < pages, rows)
+        {
+            ToplamKayit = total, Ogrenci = ogrenci, Baslangic = baslangic, Bitis = bitis
+        } });
     }
+
+    private static DateTimeOffset GunBaslangici(DateOnly tarih) => TimeZoneInfo.ConvertTimeToUtc(
+        tarih.ToDateTime(TimeOnly.MinValue), TimeZoneInfo.FindSystemTimeZoneById("Europe/Istanbul"));
 
     private static string RolAdi(string? role) => role switch
     {

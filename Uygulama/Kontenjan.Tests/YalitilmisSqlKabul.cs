@@ -15,6 +15,7 @@ public sealed class YalitilmisSqlKabul : IAsyncLifetime
     private readonly string name = "CapYandal_Kabul_" + Guid.NewGuid().ToString("N");
     private string? backup; private bool created;
     public static string Baglanti { get; private set; } = "";
+    public static string DepoYolu { get; private set; } = "";
 
     private static string Cs(string database) => new SqlConnectionStringBuilder
     {
@@ -48,6 +49,7 @@ public sealed class YalitilmisSqlKabul : IAsyncLifetime
             await Execute($"BACKUP DATABASE [{name}] TO DISK=@backup WITH COPY_ONLY,CHECKSUM,NOINIT; RESTORE VERIFYONLY FROM DISK=@backup WITH CHECKSUM;");
             await using var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseSqlServer(Cs(name)).Options);
             await db.Database.MigrateAsync(); Assert.False(db.Database.HasPendingModelChanges());
+            DepoYolu = Directory.CreateTempSubdirectory("CapYandal_Kontenjan_Depo_").FullName;
             Baglanti = Cs(name);
         }
         catch { await DisposeAsync(); throw; }
@@ -55,6 +57,15 @@ public sealed class YalitilmisSqlKabul : IAsyncLifetime
 
     public async Task DisposeAsync()
     {
+        var storage = DepoYolu;
+        DepoYolu = "";
+        if (!string.IsNullOrEmpty(storage))
+        {
+            var expected = Path.Combine(Path.GetFullPath(Path.GetTempPath()), Path.GetFileName(storage));
+            Assert.Equal(expected, Path.GetFullPath(storage));
+            Assert.StartsWith("CapYandal_Kontenjan_Depo_", Path.GetFileName(storage));
+            if (Directory.Exists(storage)) Directory.Delete(storage, recursive: true);
+        }
         if (!created) return;
         Baglanti = "";
         try

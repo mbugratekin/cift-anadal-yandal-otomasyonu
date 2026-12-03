@@ -9,6 +9,28 @@
         <input type="hidden" name="ProgramId" value="@Model" />
         <input type="hidden" name="ProgramSurum" /><input type="hidden" name="SablonSurum" /><input type="hidden" name="DonemSurum" />
         <label>Eklemek istediğiniz geçmiş dönemi seçin<select name="DonemId" required disabled></select></label>
+        <div class="gecmis-csv-alani">
+            <div class="gecmis-csv-araclar">
+                <label>CSV ile taslak doldur (UTF-8)<input type="file" class="gecmis-csv-dosya" accept=".csv,text/csv" disabled /></label>
+                <button type="button" class="text-button gecmis-csv-ornek" disabled>Örnek CSV indir</button>
+            </div>
+            <details class="gecmis-csv-bicim">
+                <summary>CSV biçimi ve Türkçe Excel örneği</summary>
+                <p class="muted">Türkçe Excel'de "CSV UTF-8 (Virgülle ayrılmış)" (noktalı virgül veya virgül) olarak kaydedin; en fazla 100 satır.</p>
+                <pre><code>DersKodu;SayisalNot;HarfNotu;DersDurumu;GecilenDonem
+3301156;90;AA;Geçti;2025–2026 Güz
+3301256;35;FF;Kaldı;
+3301351;;M;Muaf;</code></pre>
+            </details>
+            <div class="gecmis-csv-onay" hidden>
+                <p>Mevcut taslakta girilmiş satırlar var. CSV önizlemesi mevcut taslağın üzerine yazacaktır.</p>
+                <div class="gecmis-csv-onay-dugmeler">
+                    <button type="button" class="primary-button gecmis-csv-uygula">Mevcut taslağın üzerine yaz</button>
+                    <button type="button" class="text-button gecmis-csv-vazgec">Vazgeç</button>
+                </div>
+            </div>
+            <div class="gecmis-csv-sonuc" role="status" aria-live="polite"></div>
+        </div>
         <div class="profile-table-scroll"><table class="program-information import-table">
             <thead><tr><th scope="col">Ders</th><th scope="col">Not</th><th scope="col">Ders durumu</th><th scope="col">Geçilen dönem</th><th scope="col">İşlem</th></tr></thead>
             <tbody class="gecmis-aktarim-satirlari"></tbody>

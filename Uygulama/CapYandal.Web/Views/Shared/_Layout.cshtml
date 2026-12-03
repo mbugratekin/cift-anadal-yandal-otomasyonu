@@ -72,7 +72,7 @@
     }
     }
     <main id="ana-icerik" class="@(sayfaPaneli is not null ? "panel-width" : "page-width")" tabindex="-1">
-        @if(sayfaPaneli is not null) { <h1 class="panel-page-heading">@ViewData["Title"]</h1> }
+        @if(sayfaPaneli is not null) { <h1 id="panel-sayfa-basligi" class="panel-page-heading">@ViewData["Title"]</h1> }
         @RenderBody()
     </main>
     @if (sayfaPaneli is not null)

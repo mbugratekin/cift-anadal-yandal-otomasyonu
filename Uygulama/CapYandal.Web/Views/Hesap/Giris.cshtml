@@ -36,9 +36,13 @@
                 <path d="m13 11-9 9m2-2 2 2m1-5 2 2" fill="none" stroke="currentColor" stroke-width="3.5" />
             </svg>
         </div>
+        <partial name="_ParolaGoster" model='@("Parola")' />
         <button type="submit" class="login-button">GİRİŞ</button>
     </form>
     <p class="account-links"><a asp-action="SifremiUnuttum">Şifremi unuttum</a></p>
     <p id="ogrenci-giris-notu" class="login-student-note">Öğrenciler, kullanıcı adı alanına öğrenci numaralarını girmelidir.</p>
 </section>
-@section Scripts { <script src="~/js/giris.js" asp-append-version="true" defer></script> }
+@section Scripts {
+    <script src="~/js/giris.js" asp-append-version="true" defer></script>
+    <script src="~/js/password-visibility.js" asp-append-version="true" defer></script>
+}

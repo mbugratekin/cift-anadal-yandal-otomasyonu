@@ -31,7 +31,7 @@
 .academic-page #academic-numeric-body textarea:focus { background:#fffaf0; }
 .academic-page #academic-numeric-body input { width:100%; min-width:0; padding:.35rem; border:1px solid #b9cbe0; background:#fff; color:#153165; font:inherit; }
 .academic-page .numeric-source-hint { font-size:.85rem; color:#52657d; }
-.academic-page .registration-buttons .document-upload:hover { color:#fff1b8; text-decoration:underline; }
+.academic-page .registration-buttons .document-upload:hover { color:#fff1b8; }
 .academic-page .registration-buttons .immediate-close { color:#ffe083; }
 .academic-page .registration-buttons .registration-clear { color:#d4deed; font-weight:400; font-size:.85rem; background:transparent; border:0; padding:.45rem 0; }
 .academic-page .registration-buttons button:focus-visible { outline:2px solid #ffe083; outline-offset:4px; }
@@ -175,10 +175,16 @@
 .academic-page .rule-tabs button[aria-pressed="true"] { font-weight:700; }
 .academic-page .rules-toolbar .rule-add { font:inherit; font-size:.85rem; font-weight:700; }
 
-.academic-page .curriculum-summary-table { width:100%; border-collapse:collapse; }
+.academic-page .curriculum-summary-table { width:100%; border-collapse:collapse; table-layout:fixed; }
 .academic-page .curriculum-summary-table :is(th,td) { border:1px solid #153165; padding:.5rem .6rem; text-align:left; }
 .academic-page .curriculum-summary-table thead th { background:#153165; color:#fff; }
-.application-page .academic-page .curriculum-summary-table :is(th,td):nth-child(3) { width:8rem; }
+.academic-page .curriculum-summary-table :is(.curriculum-year,.curriculum-action) { width:7.5rem; }
+.application-page .academic-page .curriculum-summary-table :is(th,td):not(:first-child) { width:auto; text-align:center; }
+.academic-page .curriculum-summary-table thead th + th { box-shadow:inset 1px 0 #ffffff55; }
+@media(max-width:420px) {
+    .academic-page .curriculum-summary-table :is(.curriculum-year,.curriculum-action) { width:5.5rem; }
+    .academic-page .curriculum-summary-table :is(th,td) { padding-inline:.35rem; white-space:normal; overflow-wrap:anywhere; }
+}
 .academic-page .curriculum-summary-table tr[hidden] { display:none; }
 .academic-page .source-departments .deactivate-action,.academic-page .common-curriculum-form input[name=EtkinMi][value=false]~button { color:#b91c1c; }
 .academic-page .rules-toolbar .rule-add { background:#153165; color:#fff; border:0!important; min-height:34px; padding:.35rem .65rem; font:inherit; font-size:.9rem; font-weight:400; }

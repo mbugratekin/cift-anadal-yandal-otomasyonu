@@ -1,18 +1,17 @@
 @model SecmeliKontenjanPaneli
 @{ ViewData["Title"] = "Seçmeli ders kontenjanları"; }
-<section class="panel-content">
-    <h1>Seçmeli ders kontenjanları</h1>
+<section class="panel-content" aria-labelledby="panel-sayfa-basligi">
     <p><a asp-controller="Panel" asp-action="OnayTakip">Onay Takip bölümüne dön</a></p>
     @if (TempData["KontenjanMesaji"] is string mesaj) { <p role="status">@mesaj</p> }
     @if (Model.DonemId == Guid.Empty) { <p>İşlem dönemi belirlenmemiş.</p> }
     else {
-        <p>@Model.Donem · Onaya gönderilen listeler yer ayırır.</p>
+        <p>@Model.Donem | Onaya gönderilen listeler yer ayırır.</p>
         <div class="profile-table-scroll"><table class="program-information">
             <thead><tr><th>Ders</th><th>Yer ayıran öğrenci</th><th>Kontenjan</th><th>İşlem</th></tr></thead>
             <tbody>
             @foreach (var ders in Model.Dersler) {
-                <tr><th scope="row">@ders.Kod · @ders.Ad</th><td>ÇAP @ders.CapKayit · Yan Dal @ders.YanDalKayit</td>
-                <td>@(ders.Ortak.HasValue ? $"Ortak {ders.Ortak}" : ders.Cap.HasValue ? $"ÇAP {ders.Cap} · Yan Dal {ders.YanDal}" : "Sınır yok")</td>
+                <tr><th scope="row">@ders.Kod | @ders.Ad</th><td>ÇAP @ders.CapKayit | Yan Dal @ders.YanDalKayit</td>
+                <td>@(ders.Ortak.HasValue ? $"Ortak {ders.Ortak}" : ders.Cap.HasValue ? $"ÇAP {ders.Cap} | Yan Dal {ders.YanDal}" : "Sınır yok")</td>
                 <td><details><summary aria-label="@ders.Ad kontenjanını düzenle">Düzenle</summary>
                     <form method="post" asp-action="Kaydet" class="period-management-form">
                         <input type="hidden" name="DonemId" value="@Model.DonemId" />

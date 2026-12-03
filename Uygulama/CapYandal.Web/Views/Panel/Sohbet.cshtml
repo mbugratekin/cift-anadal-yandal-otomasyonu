@@ -4,8 +4,7 @@
     var dersTalebi = Model.OgrenciMi && string.Equals(Context.Request.Query["dersTalebi"].ToString(), "true", StringComparison.OrdinalIgnoreCase);
 }
 <link rel="stylesheet" href="~/css/sohbet.css" asp-append-version="true" />
-<section class="panel-content chat-workspace" aria-labelledby="sohbet-basligi">
-    <h1 id="sohbet-basligi" class="visually-hidden">Sohbet</h1>
+<section class="panel-content chat-workspace" aria-labelledby="panel-sayfa-basligi">
     @if (chat.KoordinatorMi && Model.KendiGorusmeBilgisi is not null)
     {
         <section class="chat-own-meeting" aria-label="Görüşme bilgileri">
@@ -85,6 +84,10 @@
         </form>
         </div>
         <div class="chat-pagination">@if(chat.EskiSayfaVar) { <a asp-action="Sohbet" asp-route-ogrenciId="@chat.OgrenciId" asp-route-sayfa="@(chat.Sayfa + 1)">Önceki mesajlar</a> } @if(chat.Sayfa > 0) { <a asp-action="Sohbet" asp-route-ogrenciId="@chat.OgrenciId" asp-route-sayfa="@(chat.Sayfa - 1)">Yeni mesajlar</a> }</div>
+    }
+    else if (chat.KoordinatorMi)
+    {
+        <p class="chat-empty">@(chat.Ogrenciler.Any() ? "Konuşmayı görüntülemek için listeden bir öğrenci seçin." : "Henüz öğrenci konuşması yok.")</p>
     }
     </div></div>
 </section>

@@ -32,6 +32,8 @@ public sealed partial class KontenjanAkisiTests(ITestOutputHelper output)
         Assert.NotEmpty(YalitilmisSqlKabul.Baglanti);
         await using var app = new WebApplicationFactory<Program>().WithWebHostBuilder(b => {
             b.UseEnvironment("Development");
+            b.UseSetting("ConnectionStrings:CapYandal", YalitilmisSqlKabul.Baglanti);
+            b.UseSetting("Depolama:KokDizin", YalitilmisSqlKabul.DepoYolu);
             b.ConfigureLogging(l => l.ClearProviders());
             b.ConfigureTestServices(s => {
                 s.RemoveAll<AppDbContext>();

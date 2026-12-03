@@ -140,9 +140,9 @@ public sealed class NihaiKabulAkisiTests(NihaiKabulSqlFixture fixture)
              "SayisalKurallar":[{"Olcut":3,"MufredatId":null,"AltSinir":5,"Dayanak":"Yeni dayanak"}]}
             """;
         var (degisiklikler, _) = DenetimGorunumu.DegisiklikleriOku(onceki, sonraki, nameof(AkademikKosulSurumu));
-        Assert.Contains(degisiklikler, x => x.Alan == "GANO kuralı 1 · Normal eşik" && x.Onceki == "2,72" && x.Sonraki == "2,8");
-        Assert.Contains(degisiklikler, x => x.Alan == "Onaylı tamamlanan AKTS · Alt sınır" && x.Onceki == "20" && x.Sonraki == "5");
-        Assert.Contains(degisiklikler, x => x.Alan == "Onaylı tamamlanan AKTS · Dayanak" && x.Onceki == "Önceki dayanak" && x.Sonraki == "Yeni dayanak");
+        Assert.Contains(degisiklikler, x => x.Alan == "GANO kuralı 1 | Normal eşik" && x.Onceki == "2,72" && x.Sonraki == "2,8");
+        Assert.Contains(degisiklikler, x => x.Alan == "Onaylı tamamlanan AKTS | Alt sınır" && x.Onceki == "20" && x.Sonraki == "5");
+        Assert.Contains(degisiklikler, x => x.Alan == "Onaylı tamamlanan AKTS | Dayanak" && x.Onceki == "Önceki dayanak" && x.Sonraki == "Yeni dayanak");
     }
 
     [Fact]
@@ -516,6 +516,19 @@ public sealed class NihaiKabulAkisiTests(NihaiKabulSqlFixture fixture)
         }
 
         // 1) Transkriptsiz -> 400
+        var eskiDonemAlani = $"name=\"DonemId\" value=\"{cekirdek.Donem1Id}\"";
+        var ogrenciNotSayfasi = WebUtility.HtmlDecode(await ogrenciA.GetStringAsync("/Panel/DersGecmisi?programId=" + progA));
+        var evrakYolu = $"/Panel/Evrak?programId={progA}&yil=2026&yariyil=1";
+        Assert.Contains($"href=\"{evrakYolu}\"", ogrenciNotSayfasi);
+        var bosEvrak = await ogrenciA.GetStringAsync(evrakYolu);
+        Assert.Contains(eskiDonemAlani, bosEvrak);
+        Assert.DoesNotContain($"name=\"DonemId\" value=\"{donem2Id}\"", bosEvrak);
+        Assert.Contains(eskiDonemAlani, await ogrenciA.GetStringAsync("/Panel/Evrak"));
+        var koordinatorNotSayfasi = WebUtility.HtmlDecode(await koord.GetStringAsync("/Panel/DersNotTakibi"));
+        Assert.Contains($"href=\"{evrakYolu}\"", koordinatorNotSayfasi);
+        Assert.Contains(eskiDonemAlani, await koord.GetStringAsync(evrakYolu));
+        Assert.DoesNotContain("name=\"DonemId\"", await baskan.GetStringAsync(evrakYolu));
+        Assert.Equal(HttpStatusCode.NotFound, (await ogrenciB.GetAsync(evrakYolu)).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await NotGonder(ogrenciA, progA, cekirdek.Donem1Id, kalemA1)).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await NotGonder(ogrenciB, progB, cekirdek.Donem1Id, kalemB1)).StatusCode);
         // 2) Yalnız Ana Dal transkriptiyle (tur=3) -> 400
@@ -536,6 +549,12 @@ public sealed class NihaiKabulAkisiTests(NihaiKabulSqlFixture fixture)
         Assert.Equal(HttpStatusCode.OK, (await NotGonder(ogrenciB, progB, cekirdek.Donem1Id, kalemB1, notMetni: "AA")).StatusCode);
         var denemeA1Id = (await notA1Resp.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("denemeId").GetGuid();
 
+        var notKuyrugu = "/Panel/DersGecmisi?programId=" + progA + "&bekleyen=true";
+        var kuyrukHtml = WebUtility.HtmlDecode(await koord.GetStringAsync(notKuyrugu));
+        Assert.Contains($"name=\"DenemeId\" value=\"{denemeA1Id}\"", kuyrukHtml);
+        Assert.Contains("Onay bekliyor", kuyrukHtml);
+        await AssertYetkisizAsync(baskan, await baskan.GetAsync(notKuyrugu));
+
         // Onay bekleyen not tamamlanan AKTS'ye katılmaz.
         using (var scope = app.Services.CreateScope())
         {
@@ -548,6 +567,7 @@ public sealed class NihaiKabulAkisiTests(NihaiKabulSqlFixture fixture)
         Assert.Equal(HttpStatusCode.OK, (await NotGonder(koord, progA, cekirdek.Donem1Id, kalemA1, notMetni: "FF", durum: (int)DersDenemeDurumu.Kaldi,
             onay: (int)KayitOnayDurumu.Onaylandi, denemeId: denemeA1Id, beklenenSurum: 1, gerekce: "Transkriptte FF")).StatusCode);
         await DenetimiDogrula(denemeA1Id, "DersDenemesiSurumle", "Onay durumu", "Onay bekliyor", "Onaylandı", "Transkriptte FF");
+        Assert.Contains("Onay bekleyen not bulunamadı.", WebUtility.HtmlDecode(await koord.GetStringAsync(notKuyrugu)));
         using (var scope = app.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
@@ -678,7 +698,7 @@ public sealed class NihaiKabulAkisiTests(NihaiKabulSqlFixture fixture)
         }
         var baskanKatalogGecmisi = WebUtility.HtmlDecode(await baskan.GetStringAsync("/IslemGecmisi"));
         Assert.Contains("Müfredat dersleri güncellendi", baskanKatalogGecmisi);
-        Assert.Contains("3301561 · Katalogda etkin", baskanKatalogGecmisi);
+        Assert.Contains("3301561 | Katalogda etkin", baskanKatalogGecmisi);
         var arsivHtml = WebUtility.HtmlDecode(await ogrenciA.GetStringAsync("/Panel/DersGecmisi?programId=" + progA));
         Assert.Contains("FF", arsivHtml);
         Assert.Contains("AA", arsivHtml);
@@ -800,7 +820,7 @@ public sealed class NihaiKabulAkisiTests(NihaiKabulSqlFixture fixture)
         };
         Assert.Equal(HttpStatusCode.OK, (await JsonPostAsync(koord, "/AkademikKosul/Kaydet", v3Girdi, Token(await koord.GetStringAsync("/Panel/AkademikKosullar")))).StatusCode);
         var baskanKuralGecmisi = WebUtility.HtmlDecode(await baskan.GetStringAsync("/IslemGecmisi"));
-        Assert.Contains("Onaylı tamamlanan AKTS · Alt sınır", baskanKuralGecmisi);
+        Assert.Contains("Onaylı tamamlanan AKTS | Alt sınır", baskanKuralGecmisi);
         Assert.Contains("Dayanak v1: en az 20 AKTS", baskanKuralGecmisi);
         Assert.Contains("Dayanak v2: en az 5 AKTS", baskanKuralGecmisi);
         Assert.Contains("Selçuk 9/1-e v2", baskanKuralGecmisi);

@@ -1,6 +1,7 @@
 using System.Threading.RateLimiting;
 using CapYandal.Web.Data;
 using CapYandal.Web.Data.Entities;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.RateLimiting;
@@ -31,6 +32,9 @@ public static class HesapGuvenligi
         services.Configure<DataProtectionTokenProviderOptions>(options => options.TokenLifespan = TimeSpan.FromHours(24));
         services.AddScoped<HesapOturumu>();
         services.AddScoped<HesapKurulumuFiltresi>();
+        services.AddSingleton<ITicketStore, BellekOturumDeposu>();
+        services.AddOptions<CookieAuthenticationOptions>(IdentityConstants.ApplicationScheme)
+            .Configure<ITicketStore>((options, store) => options.SessionStore = store);
         services.ConfigureApplicationCookie(options =>
         {
             options.Cookie.Name = "__Host-CapYandal";
@@ -62,6 +66,7 @@ public static class HesapGuvenligi
             options.OnRejected = async (context, cancellationToken) =>
             {
                 context.HttpContext.Response.Headers.RetryAfter = "60";
+                if (TarayiciHataYaniti.HtmlIstegiMi(context.HttpContext.Request)) return;
                 await context.HttpContext.Response.WriteAsync(
                     "Çok fazla giriş denemesi yapıldı. Bir dakika sonra tekrar deneyin.", cancellationToken);
             };

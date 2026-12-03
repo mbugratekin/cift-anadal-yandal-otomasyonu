@@ -16,7 +16,9 @@
             <label asp-for="YeniParolaTekrar"></label>
             <input asp-for="YeniParolaTekrar" autocomplete="new-password" />
         </div>
+        <partial name="_ParolaGoster" model='@("YeniParola YeniParolaTekrar")' />
         <button type="submit" class="primary-button">Parolayı yenile</button>
         <a class="password-return" asp-action="Giris">Girişe dön</a>
     </form>
 </section>
+@section Scripts { <script src="~/js/password-visibility.js" asp-append-version="true" defer></script> }

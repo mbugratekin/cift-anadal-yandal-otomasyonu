@@ -15,8 +15,7 @@ namespace CapYandal.Web.Controllers;
 [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
 public sealed class PanelController(AppDbContext database, UserManager<UygulamaKullanicisi> users,
     CapYandal.Web.Services.Gano.GanoEkranServisi ganoEkrani, Services.Hesap.GorusmeBilgisiServisi gorusme,
-    PanelModelServisi panelModelleri, Services.DersKaydi.DersListeOkumaServisi dersler, DonemIzniServisi donemIzinleri,
-    Services.Belgeler.KisiselBelgeOkumaServisi belgeler) : Controller
+    PanelModelServisi panelModelleri, Services.DersKaydi.DersListeOkumaServisi dersler, DonemIzniServisi donemIzinleri) : Controller
 {
     private static IReadOnlyList<string> KoordinatorBolumleri => PanelBolumleri.Koordinator;
     private static IReadOnlyList<string> BaskanBolumleri => PanelBolumleri.Baskan;
@@ -59,6 +58,15 @@ public sealed class PanelController(AppDbContext database, UserManager<UygulamaK
                 (row.Student.Ad ?? "") + " " + (row.Student.Soyad ?? ""),
                 row.Program.Tur == OgrenciProgramTuru.Cap ? "Çift Anadal" : "Yan Dal",
                 row.Program.KaynakAnaDal, row.Program.AktifMi)).ToListAsync();
+        if (coordinator && ControllerContext.ActionDescriptor.ActionName == nameof(Ogrenciler))
+        {
+            var pending = new BekleyenIslerOkuma(database);
+            var ct = HttpContext.RequestAborted;
+            model = model with { BekleyenIsler = new(
+                await pending.DersListeleri().CountAsync(ct),
+                await pending.Notlar().CountAsync(ct),
+                await pending.Evraklar().CountAsync(ct)) };
+        }
         return View("Ogrenciler", model with
         {
             AktifBolum = "Öğrenciler", Ogrenciler = records, Arama = arama, ProgramTuru = tur, ProgramDurumu = durum
@@ -91,7 +99,6 @@ public sealed class PanelController(AppDbContext database, UserManager<UygulamaK
         }
         var progressActor = await users.GetUserAsync(User);
         ViewData["DersIlerlemesi"] = await dersler.IlerlemeOkuAsync(progressActor!.Id, program.Id, cancellationToken);
-        ViewData["Transkriptler"]=await belgeler.TranskriptlerAsync(progressActor.Id,id,cancellationToken);
         ViewData["KosulDonemId"] = await database.Donemler.AsNoTracking().Where(x => x.IslemDonemiMi).Select(x => (Guid?)x.Id).SingleOrDefaultAsync(cancellationToken);
         var koordinator = User.IsInRole(UygulamaRolleri.Koordinator);
         var model = await PaneliHazirla(koordinator ? "Koordinatör" : "Bölüm Başkanı", koordinator ? KoordinatorBolumleri : BaskanBolumleri);
@@ -275,11 +282,20 @@ public sealed class PanelController(AppDbContext database, UserManager<UygulamaK
 
     [HttpGet, Authorize(Roles = UygulamaRolleri.Koordinator + "," + UygulamaRolleri.BolumBaskani)]
     // Not takibi için öğrenci listesini açar.
-    public async Task<IActionResult> DersNotTakibi([FromServices] TimeProvider clock, CancellationToken ct)
+    public async Task<IActionResult> DersNotTakibi([FromServices] TimeProvider clock, CancellationToken ct, bool bekleyen = false)
     {
+        var coordinator = User.IsInRole(UygulamaRolleri.Koordinator);
+        if (bekleyen && !coordinator) return Forbid();
         var result = await Ogrenciler(null, null, null);
         if (result is not ViewResult { Model: PanelModel model }) return result;
-        if (User.IsInRole(UygulamaRolleri.Koordinator))
+        ViewData["BekleyenFiltresi"] = bekleyen;
+        if (bekleyen)
+        {
+            var programIds = await new BekleyenIslerOkuma(database).Notlar().Select(n => n.ProgramId).Distinct().ToListAsync(ct);
+            return View("DersNotTakibi", model with { AktifBolum = "Not Takibi",
+                Ogrenciler = model.Ogrenciler.Where(s => programIds.Contains(s.ProgramId)).ToArray() });
+        }
+        if (coordinator)
         {
             var turkiye = TimeZoneInfo.FindSystemTimeZoneById("Turkey Standard Time");
             var bugun = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(clock.GetUtcNow(), turkiye).DateTime);
@@ -290,8 +306,9 @@ public sealed class PanelController(AppDbContext database, UserManager<UygulamaK
 
     [HttpGet, Authorize(Roles=UygulamaRolleri.Ogrenci+","+UygulamaRolleri.Koordinator+","+UygulamaRolleri.BolumBaskani)]
     // Seçilen öğrencinin dönemlik ders ve not geçmişini açar.
-    public async Task<IActionResult> DersGecmisi(Guid? programId, CancellationToken ct)
+    public async Task<IActionResult> DersGecmisi(Guid? programId, CancellationToken ct, bool bekleyen = false)
     {
+        if (bekleyen && !User.IsInRole(UygulamaRolleri.Koordinator)) return Forbid();
         var actor=await users.GetUserAsync(User); if(actor is null) return Challenge();
         var student=User.IsInRole(UygulamaRolleri.Ogrenci);
         if(programId is null && student) programId=await database.OgrenciProgramlari.Where(x=>x.OgrenciId==actor.Id && x.AktifMi).Select(x=>(Guid?)x.Id).SingleOrDefaultAsync(ct);
@@ -301,22 +318,29 @@ public sealed class PanelController(AppDbContext database, UserManager<UygulamaK
             ViewData["SecilenOgrenci"] = await (from p in database.OgrenciProgramlari.AsNoTracking()
                 join kisi in database.Users on p.OgrenciId equals kisi.Id
                 where p.Id == programId && p.HedefBolum == "Bilgisayar Mühendisliği"
-                select kisi.Ad + " " + kisi.Soyad + " · " + kisi.OgrenciNo).SingleOrDefaultAsync(ct);
+                select kisi.Ad + " " + kisi.Soyad + " (" + kisi.OgrenciNo + ")").SingleOrDefaultAsync(ct);
         }
         ViewData["DersIlerlemesi"]=progress;
         ViewData["GecmisProgramId"]=programId.Value;
-        ViewData["Transkriptler"]=await belgeler.TranskriptlerAsync(actor.Id,programId.Value,ct);
         var coordinator = User.IsInRole(UygulamaRolleri.Koordinator);
         var model = await PaneliHazirla(student ? "Öğrenci" : coordinator ? "Koordinatör" : "Bölüm Başkanı",
             student ? PanelBolumleri.Ogrenci : coordinator ? KoordinatorBolumleri : BaskanBolumleri, student);
         if(model is null) return Challenge(); ViewData["PanelModel"]=model with {AktifBolum="Not Takibi"};
-        var periods=await (from l in database.DersSecimleri.AsNoTracking() join d in database.Donemler.AsNoTracking() on l.DonemId equals d.Id where l.ProgramId==programId orderby d.AkademikYilBaslangici,d.Yariyil select d).ToListAsync(ct);
-        ViewData["EvrakDonemAdresleri"] = periods.ToDictionary(p => p.Id, p => Url.Action(nameof(Evrak), new {
-            programId, yil = p.AkademikYilBaslangici + (p.Yariyil == AkademikYariyil.Bahar ? 1 : 0), yariyil = (int)p.Yariyil }));
-        var rows=new List<KeyValuePair<string,DersPanelListesi>>();
-        foreach(var period in periods) {
-            var panel=await dersler.OkuAsync(actor.Id,false,period.AkademikYilBaslangici+(period.Yariyil==AkademikYariyil.Bahar?1:0),(int)period.Yariyil,ct,programId);
-            if(panel?.Listeler.SingleOrDefault(x=>x.ProgramId==programId) is { } row) rows.Add(new($"{period.AkademikYilBaslangici}–{period.AkademikYilBaslangici+1} {(period.Yariyil==AkademikYariyil.Guz?"Güz":"Bahar")} yarıyılı",row));
+        var rows = await dersler.GecmisiOkuAsync(actor.Id, programId.Value, ct);
+        if (rows is null) return Forbid();
+        ViewData["EvrakDonemAdresleri"] = rows.ToDictionary(p => p.DonemId, p => Url.Action(nameof(Evrak), new {
+            programId, yil = p.Yil, yariyil = p.Yariyil }));
+        ViewData["BekleyenFiltresi"] = bekleyen;
+        if (bekleyen)
+        {
+            var attempts = await new BekleyenIslerOkuma(database).Notlar()
+                .Where(n => n.ProgramId == programId.Value).Select(n => n.Id).ToListAsync(ct);
+            var pendingIds = attempts.ToHashSet();
+            rows = rows.Select(p => p with
+            {
+                Denemeler = p.Denemeler.Where(n => n.DenemeId is Guid id && pendingIds.Contains(id) &&
+                    n.Duzenlenebilir && n.OnayDurumu == KayitOnayDurumu.OnayBekliyor).ToArray()
+            }).Where(p => p.Denemeler.Count != 0).ToArray();
         }
         return View(rows);
     }
@@ -325,35 +349,47 @@ public sealed class PanelController(AppDbContext database, UserManager<UygulamaK
     // Ders listelerini ve onay işlemlerini açar.
     public async Task<IActionResult> OnayTakip([FromServices] Services.DersKaydi.DersListeOkumaServisi reader,
         [FromServices] TimeProvider clock,
-        CancellationToken ct)
+        CancellationToken ct, bool bekleyen = false)
     {
+        if (bekleyen && !User.IsInRole(UygulamaRolleri.Koordinator)) return Forbid();
         var period = await database.Donemler.AsNoTracking().SingleOrDefaultAsync(x => x.IslemDonemiMi, ct);
         if (period is null) return BadRequest("Onay Takip için işlem dönemi belirlenmemiş.");
         var calendarYear = period.Yariyil == AkademikYariyil.Bahar ? period.AkademikYilBaslangici + 1 : period.AkademikYilBaslangici;
-        return await DersPaneli(reader, clock, false, calendarYear, (int)period.Yariyil, ct);
+        return await DersPaneli(reader, clock, false, calendarYear, (int)period.Yariyil, ct, bekleyen);
     }
 
     [HttpGet,Authorize(Roles=UygulamaRolleri.Ogrenci+","+UygulamaRolleri.Koordinator+","+UygulamaRolleri.BolumBaskani)]
     // Öğrenci evraklarını ve belge isteklerini açar.
-    public async Task<IActionResult> Evrak([FromServices] Services.Belgeler.EvrakOkumaServisi files,Guid? programId,int? yil,int? yariyil,string? donem,CancellationToken ct) {
+    public async Task<IActionResult> Evrak([FromServices] Services.Belgeler.EvrakOkumaServisi files,Guid? programId,int? yil,int? yariyil,string? donem,CancellationToken ct, bool bekleyen = false) {
+        if (bekleyen && !User.IsInRole(UygulamaRolleri.Koordinator)) return Forbid();
         if(donem is not null) { var parts=donem.Split('-'); if(parts.Length!=2 || !int.TryParse(parts[0],out var selectedYear) || !int.TryParse(parts[1],out var selectedSemester)) return BadRequest("Geçerli dönem seçin."); yil=selectedYear; yariyil=selectedSemester; }
-        if(!ModelState.IsValid || programId==Guid.Empty || yil is <2 or >9998 || yariyil is <1 or >2) return BadRequest("Geçerli dönem ve program seçin.");
+        if(!ModelState.IsValid || programId==Guid.Empty || yil is <2 or >9998 || yariyil is <1 or >2 || yil.HasValue != yariyil.HasValue)
+            return BadRequest("Geçerli dönem ve program seçin.");
         bool student=User.IsInRole(UygulamaRolleri.Ogrenci),coordinator=User.IsInRole(UygulamaRolleri.Koordinator);
         var model=await PaneliHazirla(student?"Öğrenci":coordinator?"Koordinatör":"Bölüm Başkanı",
             student?["Ders Kaydı ve Evrak İşlemleri","Onay Takip","Sohbet","Dokümanlar"]:coordinator?KoordinatorBolumleri:BaskanBolumleri,student);
         var actor=await users.GetUserAsync(User); if(model is null || actor is null) return Challenge();
-        var data=await files.OkuAsync(actor.Id,programId,null,null,ct:ct,gecmisiEkle:true); if(data is null) return NotFound();
-        var firstYear=await database.OgrenciProgramlari.AsNoTracking().Where(p=>p.HedefBolum=="Bilgisayar Mühendisliği" && (!student || p.OgrenciId==actor.Id) && (programId==null || p.Id==programId)).MinAsync(p=>(int?)p.KabulAkademikYilBaslangici,ct);
-        var current=await database.Donemler.AsNoTracking().SingleOrDefaultAsync(d=>d.IslemDonemiMi,ct);
-        var periods=await database.Donemler.AsNoTracking().Where(d=>current!=null && (firstYear==null || d.AkademikYilBaslangici>=firstYear) &&
-            (d.AkademikYilBaslangici<current.AkademikYilBaslangici || d.AkademikYilBaslangici==current.AkademikYilBaslangici && d.Yariyil<=current.Yariyil))
-            .OrderByDescending(d=>d.AkademikYilBaslangici).ThenByDescending(d=>d.Yariyil).ToListAsync(ct);
-        ViewData["ArsivDonemleri"]=periods.Select(d=>new Microsoft.AspNetCore.Mvc.Rendering.SelectListItem($"{d.AkademikYilBaslangici}–{d.AkademikYilBaslangici+1} {(d.Yariyil==AkademikYariyil.Guz?"Güz":"Bahar")}",$"{d.AkademikYilBaslangici+(d.Yariyil==AkademikYariyil.Bahar?1:0)}-{(int)d.Yariyil}")).ToArray();
+        if (yil is int year && yariyil is int semester)
+        {
+            var academicYear = year - (semester == (int)AkademikYariyil.Bahar ? 1 : 0);
+            var firstYear = await database.OgrenciProgramlari.AsNoTracking()
+                .Where(p => p.HedefBolum == "Bilgisayar Mühendisliği" && (!student || p.OgrenciId == actor.Id) &&
+                    (programId == null || p.Id == programId)).MinAsync(p => (int?)p.KabulAkademikYilBaslangici, ct);
+            if (academicYear < firstYear || !await database.Donemler.AsNoTracking().AnyAsync(d =>
+                d.AkademikYilBaslangici == academicYear && (int)d.Yariyil == semester &&
+                database.Donemler.Any(current => current.IslemDonemiMi &&
+                    (d.AkademikYilBaslangici < current.AkademikYilBaslangici ||
+                     d.AkademikYilBaslangici == current.AkademikYilBaslangici && d.Yariyil <= current.Yariyil)), ct))
+                return NotFound();
+        }
+        var data = await files.OkuAsync(actor.Id, programId, yil, yariyil, ct: ct, sadeceBekleyen: bekleyen);
+        if (data is null) return NotFound();
+        ViewData["BekleyenFiltresi"] = bekleyen;
         return View(model with {AktifBolum="Öğrenci Evrakları",EvrakPaneli=data});
     }
 
     private async Task<IActionResult> DersPaneli(Services.DersKaydi.DersListeOkumaServisi reader, TimeProvider clock,
-        bool selection, int? yil, int? yariyil, CancellationToken ct)
+        bool selection, int? yil, int? yariyil, CancellationToken ct, bool bekleyen = false)
     {
         var year = yil ?? TimeZoneInfo.ConvertTime(clock.GetUtcNow(), TimeZoneInfo.FindSystemTimeZoneById("Europe/Istanbul")).Year;
         var semester = yariyil ?? 1;
@@ -367,6 +403,9 @@ public sealed class PanelController(AppDbContext database, UserManager<UygulamaK
         if (panel is null) return Forbid();
         if (!selection && !student)
             panel = panel with { Listeler = panel.Listeler.Where(x => x.ProgramAktifMi).ToList() };
+        if (bekleyen)
+            panel = panel with { Listeler = panel.Listeler.Where(x => x.Durum == DersSecimiDurumu.OnayBekliyor).ToArray() };
+        ViewData["BekleyenFiltresi"] = bekleyen;
         return View("DersKaydi", model with { AktifBolum = selection ? "Ders Kaydı ve Evrak İşlemleri" : "Onay Takip", DersPaneli = panel });
     }
 

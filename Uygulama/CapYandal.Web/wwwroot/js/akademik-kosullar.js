@@ -85,7 +85,7 @@
       if (writable) { const button = node("button", removal === index ? "Onayla" : "Kaldır", "rule-remove"); button.type = "button"; button.dataset.remove = String(index); button.disabled = busy || !!state.error; button.setAttribute("aria-label", `${index + 1}. kuralı ${removal === index ? "kaldırmayı onayla" : "kaldır"}`); action.append(button); }
       else action.append(node("span", "—"));
       row.append(action); body.append(row);
-      const description = node("tr", null, "description-row"), cell = node("td"); cell.colSpan = 5;
+      const description = node("tr", null, "description-row"), cell = node("td"); cell.colSpan = 4;
       const text = node("textarea"); text.value = rule.aciklama ?? ""; text.rows = 1; text.maxLength = 2000; text.placeholder = "Kural açıklaması";
       text.addEventListener("input", () => fitDescription(text));
       text.dataset.field = "aciklama"; text.dataset.index = String(index); text.setAttribute("aria-label", `${index + 1}. kural açıklaması`); text.disabled = !writable || busy || !!state.error;
@@ -129,7 +129,7 @@
           field.append(...cell.childNodes); wrapper.append(field);
         });
         row.replaceChildren(); const editorCell = node('td'); editorCell.colSpan = 4; editorCell.append(wrapper); row.append(editorCell);
-        row.hidden = editing !== key; if (detail) { detail.hidden = editing !== key; detail.cells[0].colSpan = 4; }
+        row.hidden = editing !== key; if (detail) { detail.hidden = editing !== key; }
         if (editing === key) {
           editor.hidden = false;
           const table = node('table', null, 'rules-table unified-rules-table'), editorBody = node('tbody');
@@ -186,7 +186,7 @@
       const action = node("td", null, "rule-operation"); if (writable) { const button = node("button", "Kaldır", "rule-remove"); button.type = "button"; button.dataset.numericRemove = String(index); button.disabled = busy || !!state.error; action.append(button); }
       row.append(action); numericBody.append(row);
       const sourceRow = node("tr", null, "numeric-source-row"), source = node("td"), label = node("label", "Kuralın kaynağı");
-      source.colSpan = 5; label.append(text); source.append(label); sourceRow.append(source); numericBody.append(sourceRow); fitDescription(text);
+      source.colSpan = 4; label.append(text); source.append(label); sourceRow.append(source); numericBody.append(sourceRow); fitDescription(text);
     });
   }
   function numericChange(event) {

@@ -1,7 +1,6 @@
 @model CapYandal.Web.Models.PanelModel
 @{ ViewData["Title"] = Model.Baslik; }
-<section class="panel-content" aria-labelledby="panel-basligi">
-    <h1 id="panel-basligi" class="visually-hidden">Ana Sayfa</h1>
+<section class="panel-content" aria-labelledby="panel-sayfa-basligi">
     @if (Model.DonemIzinleri is not null) { <partial name="_DonemIzinleri" model="Model.DonemIzinleri" /> }
     @if (TempData["Basari"] is string message)
     {
@@ -61,6 +60,10 @@
                     {
                         <tr><td>@program.Tur</td><td>@program.KaynakAnaDal</td></tr>
                     }
+                    @if (!Model.Programlar.Any())
+                    {
+                        <tr><td colspan="2">Aktif program kaydı bulunmuyor.</td></tr>
+                    }
                     </tbody>
                 </table>
             </div>
@@ -70,7 +73,7 @@
     {
         <section class="student-profile staff-profile" aria-label="Personel bilgileri">
             <div class="student-photo-area">
-                <img class="student-photo staff-photo-placeholder" src="~/images/profil-siluet.svg" asp-append-version="true" alt="Profil fotoğrafı henüz yüklenmedi" width="120" height="160" />
+                <img class="student-photo staff-photo-placeholder" src="~/images/profil-siluet.svg" asp-append-version="true" alt="" width="120" height="160" />
             </div>
             <dl class="student-information">
                 <dt>Adı Soyadı</dt><dd>@Model.KullaniciAdi</dd>

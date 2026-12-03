@@ -116,6 +116,7 @@ if (!app.Environment.IsDevelopment())
     app.UseHsts();
 }
 
+app.UseStatusCodePages(context => TarayiciHataYaniti.YazAsync(context.HttpContext));
 app.UseHttpsRedirection();
 app.UseRouting();
 
@@ -127,7 +128,11 @@ app.Use(async (context,next) =>
 {
     var limit=context.GetEndpoint()?.Metadata.GetMetadata<Microsoft.AspNetCore.Http.Metadata.IRequestSizeLimitMetadata>()?.MaxRequestBodySize;
     if(limit is { } max && context.Request.ContentLength is { } size && size>max) {context.Response.StatusCode=413;return;}
-    await next(context);
+    try { await next(context); }
+    catch (Microsoft.AspNetCore.Http.BadHttpRequestException ex) when (ex.StatusCode == StatusCodes.Status413PayloadTooLarge && !context.Response.HasStarted)
+    {
+        context.Response.StatusCode = StatusCodes.Status413PayloadTooLarge;
+    }
 });
 app.UseRateLimiter();
 

@@ -9,5 +9,8 @@ public sealed record DenetimSayfaModeli(int Sayfa, bool SonrakiVar, IReadOnlyLis
 {
     public const int SayfaBoyutu = 20;
     public int ToplamKayit { get; init; }
+    public string? Ogrenci { get; init; }
+    public DateOnly? Baslangic { get; init; }
+    public DateOnly? Bitis { get; init; }
     public int ToplamSayfa => Math.Max(1, (int)Math.Ceiling(ToplamKayit / (double)SayfaBoyutu));
 }

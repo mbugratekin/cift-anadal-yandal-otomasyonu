@@ -8,7 +8,7 @@
 .new-upload-options[hidden]{display:none}.new-upload-options select{width:100%;margin:6px 0}.selected-file{display:block;overflow-wrap:anywhere;font-size:13px}.new-upload-message{font-size:13px}
 .new-document-body{padding:10px 16px 22px}.new-document-category{margin-bottom:14px}
 .new-document-row{padding:10px 0}.new-document-row+.new-document-row{border-top:.5px solid rgba(0,0,0,.16)}
-.new-document-row a{color:#000;overflow-wrap:anywhere;text-decoration:none}.new-document-row a:hover{text-decoration:underline}.new-document-row small{display:block;color:#666;margin-top:5px;font-size:12px}
+.new-document-row a{color:#000;overflow-wrap:anywhere;text-decoration:none}.new-document-row a:hover{color:#153165}.new-document-row small{display:block;color:#666;margin-top:5px;font-size:12px}
 .new-document-past{border-top:1.5px solid #000;margin-top:10px;padding-top:8px}.documents-new .new-document-past h3{color:#153165;font-size:15px;font-weight:600;margin:0}
 .new-history-scroll{max-height:145px;overflow-y:auto}
 .documents-new.documents-workspace section[aria-label="Ders listesi şablonları"]>h2{background:#153165;color:#fff;margin-top:36px;padding:12px 16px;border:0}
