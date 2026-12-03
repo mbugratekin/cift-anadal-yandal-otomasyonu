@@ -29,3 +29,7 @@ Son aday, dış ağ bağdaştırıcıları kapalı Windows Server sanal makinesi
 - Önceki güvenlik denetimi `antigravity-bagimsiz-degerlendirme-20261203/kanit/guvenlik-regresyon.log`
 - Son adayın gerçek yerel dosya taraması `clamav-son-aday/gercek-tarama-son-aday.trx`
 - Son adayın bağımlılık denetimi `nuget-guvenlik-denetimi.json`
+
+## Canlı sunum
+
+Üç teslim hesabıyla HTTPS üzerinden giriş doğrulandı. Canlıda tarama yapılandırılmadığından yeni dosya yükleme ve mesaj eki kabul edilmez. Gerçek ClamAV doğrulaması yerel test ortamında yapıldı.

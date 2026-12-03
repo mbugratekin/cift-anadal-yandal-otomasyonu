@@ -18,4 +18,4 @@ Ağ bağlantısı kapalı Windows Server sanal makinesinde Release derlemesi 0 u
 
 Sunumda Yan Dal için lisans kataloğundaki derslerden oluşturulan 62 AKTS’lik örnek havuz kullanılır. Derslerin eklenmesi ve çıkarılması koordinatör ekranında gösterilir. Örnek liste `YAN_DAL_ORNEK_DERS_LISTESI.md` dosyasında yer alır.
 
-Canlı barındırma için uygulama dosyaları ayrı klasöre hazırlandı. Sunucuda belge tarama bağlantısı ve canlı kullanıcı provası tamamlanmadığı için bu teslimde çalışan uygulama ve belge akışı yerel ortamda gösterilir. Kurumsal e-posta gönderimi kapalıdır.
+Canlı uygulama, üç teslim hesabıyla HTTPS üzerinden doğrulandı. Adres ve gösterim kapsamı [Canlı Sunum](CANLI_SUNUM.md) dosyasında. Yeni dosya yükleme yalnızca yerel test ortamında gösterilir. Kurumsal e-posta gönderimi kapalıdır.
