@@ -10,4 +10,4 @@ Güncel uygulama HTTPS üzerinden açılır. Koordinatör, bölüm başkanı ve 
 2. Koordinatör panelinde bekleyen onayları, akademik koşulları ve form çıktılarını gösterin.
 3. Bölüm başkanı panelinde öğrenci kayıtlarını ve İşlem Geçmişi’ni görüntüleyin.
 
-Canlı sunucuda zararlı içerik tarama hizmeti yapılandırılmadığı için yeni belge ve dosya eki yükleme kapalıdır. Dosya taraması ve belge yükleme denetimi yerel ortamda gösterilir. Kurumsal e-posta gönderimi de kapalıdır.
+Öğrenci Evrakları ve Sohbet canlıda açıldı. Temiz PDF ile yapılan belge yükleme ve mesaj eki denemeleri HTTP 503 döndürdü. Evrak, mesaj ve ek kaydedilmedi. Canlı sunucuda uygulamaya bağlı tarama hizmeti yapılandırılmadı. Belge taraması gerçek ClamAV ile yerelde doğrulandı. Kurumsal e-posta gönderimi de kapalıdır.

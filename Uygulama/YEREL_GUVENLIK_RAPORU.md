@@ -32,4 +32,4 @@ Son aday, dış ağ bağdaştırıcıları kapalı Windows Server sanal makinesi
 
 ## Canlı sunum
 
-Üç teslim hesabıyla HTTPS üzerinden giriş doğrulandı. Canlıda tarama yapılandırılmadığından yeni dosya yükleme ve mesaj eki kabul edilmez. Gerçek ClamAV doğrulaması yerel test ortamında yapıldı.
+Üç teslim hesabıyla HTTPS üzerinden giriş doğrulandı. Canlıda normal kullanıcı provasında Öğrenci Evrakları ve Sohbet HTTP 200 döndürdü. Her iki ekleme akışında da temiz sentetik PDF gönderildi. Evrak yükleme ve mesaj eki HTTP 503 döndürdü. Yeniden açılan ekranlarda belge, mesaj ve ek görünmedi. Canlı yapılandırmada ClamAV bağlantısı yoktur. Sağlayıcının bu plan için tarama bağlantısı sunup sunmadığı teyit edilmedi. Yerel testte gerçek ClamAV ile temiz PDF kabul edildi ve zararsız test imzalı PDF reddedildi.
