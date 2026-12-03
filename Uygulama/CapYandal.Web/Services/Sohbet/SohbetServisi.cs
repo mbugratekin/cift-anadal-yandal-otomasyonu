@@ -52,6 +52,7 @@ public sealed class SohbetServisi(AppDbContext db, UserManager<UygulamaKullanici
         var older = rows.Count > 50; rows = rows.Take(50).Reverse().ToList();
         var messageIds = rows.Select(x => x.Id).ToArray();
         var attachments = await db.SohbetMesajEkleri.AsNoTracking().Where(x => messageIds.Contains(x.SohbetMesajiId)).ToDictionaryAsync(x => x.SohbetMesajiId, ct);
+        var taramalar = await BelgeDeposu.TaramaDurumlariAsync(db, attachments.Values.Select(x => x.DepolamaAnahtari), ct);
         var senders = rows.Select(m => m.GonderenKullaniciId).Distinct().ToArray();
         var names = await db.Users.AsNoTracking().Where(u => senders.Contains(u.Id)).Select(u => new { u.Id, Ad = (u.Ad ?? "") + " " + (u.Soyad ?? ""), u.OgrenciNo })
             .ToDictionaryAsync(u => u.Id, ct);
@@ -59,7 +60,8 @@ public sealed class SohbetServisi(AppDbContext db, UserManager<UygulamaKullanici
             var sender = names.GetValueOrDefault(m.GonderenKullaniciId);
             var attachment = attachments.GetValueOrDefault(m.Id);
             return new SohbetMesajModel(m.Id, string.IsNullOrWhiteSpace(sender?.Ad) ? sender?.OgrenciNo ?? "Koordinatör" : sender.Ad.Trim(), SunumGorunumu.SohbetMetni(m.Metin), m.GonderimAni, m.GonderenKullaniciId == actor)
-                { SabitlendiMi = m.SabitlendiMi, Ek = attachment is null ? null : new(attachment.Id, attachment.DosyaAdi, attachment.BoyutBayt) };
+                { SabitlendiMi = m.SabitlendiMi, Ek = attachment is null ? null : new(attachment.Id,
+                    attachment.DosyaAdi, attachment.BoyutBayt, BelgeDeposu.TaramaMesaji(attachment.DepolamaAnahtari, taramalar)) };
         }).ToList());
     }
 
@@ -107,8 +109,11 @@ public sealed class SohbetServisi(AppDbContext db, UserManager<UygulamaKullanici
                         if (oldAttachment!.DosyaAdi != input.Ek.FileName || oldAttachment.IcerikTuru != checkedFile.GuvenliMime ||
                             oldAttachment.BoyutBayt != checkedFile.Icerik!.LongLength || oldAttachment.Sha256 != Convert.ToHexString(SHA256.HashData(checkedFile.Icerik)))
                             return SohbetSonucu.Cakisma;
-                        try { await using var checkedStored = await depo!.AcAsync(new(oldAttachment.DepolamaAnahtari, oldAttachment.IcerikTuru, oldAttachment.BoyutBayt, oldAttachment.Sha256), ct); }
-                        catch (IOException) { return SohbetSonucu.Basarisiz; }
+                        if (!oldAttachment.DepolamaAnahtari.StartsWith(BelgeDeposu.KarantinaOneki, StringComparison.Ordinal))
+                        {
+                            try { await using var checkedStored = await depo!.AcAsync(new(oldAttachment.DepolamaAnahtari, oldAttachment.IcerikTuru, oldAttachment.BoyutBayt, oldAttachment.Sha256), ct); }
+                            catch (IOException) { return SohbetSonucu.Basarisiz; }
+                        }
                         if (stored is not null)
                         {
                             try { depo!.Kaldir(stored.Anahtar); }
@@ -128,6 +133,7 @@ public sealed class SohbetServisi(AppDbContext db, UserManager<UygulamaKullanici
                         attachment = new() { Id = Guid.NewGuid(), SohbetMesajiId = added.Id, DosyaAdi = input.Ek.FileName,
                             DepolamaAnahtari = stored.Anahtar, IcerikTuru = stored.Mime, BoyutBayt = stored.Boyut, Sha256 = stored.Sha256, YuklemeAni = added.GonderimAni };
                         db.SohbetMesajEkleri.Add(attachment); written.Add(attachment);
+                        stored.TaramaKaydiEkle(db, attachment.YuklemeAni);
                     }
                     var audit = new DegisiklikGecmisi { Id = Guid.NewGuid(), VarlikTuru = nameof(SohbetMesaji), VarlikAnahtari = added.Id.ToString(),
                         Islem = "MesajGonder", YapanKullaniciId = actor, IslemAni = added.GonderimAni,

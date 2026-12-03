@@ -6,7 +6,10 @@ using System.Text;
 using System.Xml.Linq;
 using CapYandal.Web.Data.Entities;
 using CapYandal.Web.Services.Belgeler;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
@@ -14,6 +17,48 @@ namespace CapYandal.Tests;
 
 public sealed class SonKopyaBelgeTests
 {
+    [Theory]
+    [InlineData("Production", false)]
+    [InlineData("Production", true)]
+    [InlineData("Staging", false)]
+    public async Task TaramaYoksaYuklemeKapanirIsciVarsaDosyaKarantinayaGirer(string ortam, bool isciVar)
+    {
+        var klasor = Directory.CreateTempSubdirectory("CapYandal_SunumBelge_");
+        try
+        {
+            using var uygulama = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
+            {
+                builder.UseEnvironment(ortam);
+                builder.UseSetting("ConnectionStrings:CapYandal",
+                    "Server=localhost,1;Database=CapYandal_SunumBelgeTest;Integrated Security=true");
+                builder.UseSetting("Depolama:KokDizin", klasor.FullName);
+                if (isciVar)
+                    builder.UseSetting("BelgeTaramasi:IsciAnahtariSha256", new string('A', 64));
+                builder.UseSetting("EpostaGonderimi:Etkin", "false");
+            });
+            var depo = uygulama.Services.GetRequiredService<BelgeDeposu>();
+            var pdf = GecerliOrnekPdf();
+            using var kaynak = new MemoryStream(pdf);
+            var dosya = new FormFile(kaynak, 0, pdf.Length, "file", "sunum.pdf");
+            if (!isciVar)
+            {
+                await Assert.ThrowsAsync<IOException>(() => depo.KaydetAsync(dosya));
+                return;
+            }
+
+            var kayit = await depo.KaydetAsync(dosya);
+            Assert.StartsWith("q", kayit.Anahtar);
+            Assert.Equal(pdf, await File.ReadAllBytesAsync(
+                Path.Combine(klasor.FullName, "GenelBelgeler", "Karantina", kayit.Anahtar)));
+            using var client = uygulama.CreateClient(new() { BaseAddress = new Uri("https://localhost"), AllowAutoRedirect = false });
+            Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync("/api/ic-tarama/bekleyen")).StatusCode);
+        }
+        finally
+        {
+            klasor.Delete(recursive: true);
+        }
+    }
+
     [Theory]
     [InlineData("wwwroot")]
     [InlineData("wwwroot/Belgeler")]
@@ -147,10 +192,11 @@ public sealed class SonKopyaBelgeTests
         }
     }
 
-    internal static byte[] GecerliOrnekPdf()
+    internal static byte[] GecerliOrnekPdf(string? kontrolIsareti = null)
     {
         var sb = new StringBuilder();
         sb.Append("%PDF-1.4\n");
+        if (kontrolIsareti is not null) sb.Append('%').Append(kontrolIsareti).Append('\n');
         var offsets = new List<int>();
         void Obj(int id, string body)
         {

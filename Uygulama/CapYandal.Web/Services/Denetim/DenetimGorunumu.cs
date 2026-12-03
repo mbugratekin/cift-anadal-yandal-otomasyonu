@@ -48,6 +48,7 @@ public static partial class DenetimGorunumu
         ["BelgeKarari"] = "Belge inceleme kararı kaydedildi",
         ["OgrenciYenilemeKilidi"] = "Öğrenci belge düzenleme kilidi güncellendi",
         ["GenelBelgeSurumYuklendi"] = "Dokümanın yeni sürümü yüklendi",
+        ["BelgeTaramasiTamamlandi"] = "Belge güvenlik taraması tamamlandı",
         ["GenelBelgeArsivlendi"] = "Doküman arşivlendi",
         ["GenelBelgeArsivdenAlindi"] = "Doküman arşivden çıkarıldı",
         ["MesajGonder"] = "Mesaj gönderildi",
@@ -130,6 +131,7 @@ public static partial class DenetimGorunumu
         "KaynakAnaDal" => "Kaynak ana dal", "Donem" => "Akademik dönem",
         "PersonelGorusmeBilgisi" => "Görüşme bilgileri", "PersonelGorevAtama" => "Personel görevi",
         "KullaniciFotografi" => "Profil fotoğrafı", "GenelBelgeTanimi" => "Genel belge",
+        "BelgeTaramaKaydi" => "Belge güvenlik taraması",
         _ => KelimelereAyir().Replace(value, " $1").Trim()
     };
 

@@ -16,6 +16,7 @@ public sealed class SonKopyaYazmaUclariTests
         ["SayisalKosulController.Kontrol"] = "İş kaydı: kullanılan sürümle değişmez sayısal uyarı kopyası",
         ["BelgeIncelemeController.Iste"] = "İş kaydı: belge isteği",
         ["BelgeIncelemeController.Karar"] = "İş kaydı: belge kararı",
+        ["BelgeTaramaController.Sonuc"] = "Makine erişimi: tarama sonucu ve bekleyen/nihai durum denetimi",
         ["DersController.Gonder"] = "İş kaydı: liste/sürüm",
         ["DersController.Duzelt"] = "İş kaydı: gerekçeli liste/sürüm",
         ["DersController.DuzeltVeOnayla"] = "İş kaydı: tek transaction'da gerekçeli düzeltme ve onay; biri başarısızsa ikisi geri alınır",

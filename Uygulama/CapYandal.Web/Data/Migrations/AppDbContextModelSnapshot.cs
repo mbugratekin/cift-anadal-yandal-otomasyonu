@@ -223,6 +223,44 @@ namespace CapYandal.Web.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("CapYandal.Web.Data.Entities.BelgeTaramaKaydi", b =>
+                {
+                    b.Property<string>("Anahtar")
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<long>("Boyut")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("Durum")
+                        .HasColumnType("int");
+
+                    b.Property<string>("IcerikTuru")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<DateTimeOffset>("KayitAni")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Sha256")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<DateTimeOffset?>("TaramaAni")
+                        .HasColumnType("datetimeoffset");
+
+                    b.HasKey("Anahtar");
+
+                    b.HasIndex("Durum", "KayitAni", "Anahtar");
+
+                    b.ToTable("BelgeTaramaKayitlari", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_BelgeTarama_Durum", "([Durum] = 0 AND [TaramaAni] IS NULL) OR ([Durum] IN (1, 2) AND [TaramaAni] IS NOT NULL)");
+                        });
+                });
+
             modelBuilder.Entity("CapYandal.Web.Data.Entities.DegisiklikGecmisi", b =>
                 {
                     b.Property<Guid>("Id")
@@ -266,7 +304,7 @@ namespace CapYandal.Web.Data.Migrations
                         {
                             t.HasTrigger("TR_DegisiklikGecmisi_Degismez");
 
-                            t.HasCheckConstraint("CK_Denetim_Aktor", "[YapanKullaniciId] IS NOT NULL OR ([VarlikTuru] = N'GuvenlikTalebi' AND [Islem] IN (N'GirisTalebi', N'ParolaSifirlamaTalebi'))");
+                            t.HasCheckConstraint("CK_Denetim_Aktor", "[YapanKullaniciId] IS NOT NULL OR ([VarlikTuru] = N'GuvenlikTalebi' AND [Islem] IN (N'GirisTalebi', N'ParolaSifirlamaTalebi')) OR ([VarlikTuru] = N'BelgeTaramaKaydi' AND [Islem] = N'BelgeTaramasiTamamlandi')");
                         });
 
                     b.HasAnnotation("SqlServer:UseSqlOutputClause", false);

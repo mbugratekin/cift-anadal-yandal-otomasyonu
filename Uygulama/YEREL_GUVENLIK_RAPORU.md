@@ -4,6 +4,20 @@
 **İncelenen sürüm** `f80b6e395ed0241c05f8152d6f242a0409e82d80`  
 **Kaynak paketi SHA-256** `281319d2cf8daadf877159393e2adf69e203f3fcd1dcc381cc77a5c7ec3043f9`
 
+Bu sürüm ve paket bilgisi, aşağıda “önceki teslim adayı” olarak anılan çevrimdışı Windows Server koşusuna aittir.
+
+## Karantina değişikliğinin aday doğrulaması
+
+4 Aralık 2026 tarihinde ağ bağdaştırıcıları kapalı Windows Server test VM’sinde Release derlemesi 0 uyarı ve 0 hatayla tamamlandı. Sentetik kullanıcılar, geçici SQL veritabanları ve gerçek ClamAV 1.5.5 ile 53 kabul testi geçti. Önceki yerel CSV kontrolünde 13 vaka geçti ve üç projenin NuGet denetiminde bilinen güvenlik bildirimiyle eşleşen paket bulunmadı.
+
+| Kontrol | OWASP WSTG v4.2 karşılığı | Aday kanıtı |
+| --- | --- | --- |
+| İzin verilen tür ve dosya yapısı | WSTG-BUSL-08 | Bozuk PDF reddi ve özel depolama testleri geçti. |
+| Zararlı içerik denetimi | WSTG-BUSL-09 | Öğrenci evrakına yüklenen temiz PDF tarama sonucundan sonra aynı baytlarla indirildi. Sohbet eki olarak yüklenen zararsız test imzalı PDF reddedildi. Dosya fiziksel depodan kaldırıldı ve tarama sonucu kaydı korundu. |
+| İndirme ve tarama işçisi yetkisi | WSTG-ATHZ-02 | Öğrenci ve başkan taraması bitmemiş belgeyi indiremedi. Öğrenci oturumu tarama kuyruğunu açamadı. Yanlış dosya özetiyle sonuç kaydı reddedildi. |
+
+Belge ve sohbet eki provasında yayında kullanılan tarama işçisi, uygulamanın HTTP uçlarından dosyaları aldı ve gerçek ClamAV sonuçlarını bildirdi. Aday doğrulama klasöründeki `vm-karantina-isci-kabul-nihai.trx` ve `clamd-dogrulanan.log` bu koşunun kanıtlarıdır. Sınanan kaynak paketi özeti `39959F581EA7AB14C8494448F2EC0BEBE83957827E788DF701452C4C68EAE47A`. TRX dosyasının SHA-256 özeti `6F6C2A063F7274EFF941C0874D244CBBDACFFEA39D3CE3DC9CB8A8AF62374B7F`. Bağımsız kapsamlı sızma testi tamamlanmadı.
+
 ## Ortam ve sonuç
 
 Son aday, dış ağ bağdaştırıcıları kapalı Windows Server sanal makinesinde sentetik kullanıcılar, geçici SQL Server veritabanı ve ayrı belge deposuyla doğrulandı. Release derlemesi 0 uyarı ve 0 hatayla tamamlandı. SQL ve HTTP kabul paketinde 49 test geçti, başarısız veya atlanan test olmadı. Paket güvenlik kontrollerinin yanında ders, not ve form akışlarını da içeriyor.
@@ -32,4 +46,4 @@ Son aday, dış ağ bağdaştırıcıları kapalı Windows Server sanal makinesi
 
 ## Canlı sunum
 
-Üç teslim hesabıyla HTTPS üzerinden giriş doğrulandı. Canlıda normal kullanıcı provasında Öğrenci Evrakları ve Sohbet HTTP 200 döndürdü. Her iki ekleme akışında da temiz sentetik PDF gönderildi. Evrak yükleme ve mesaj eki HTTP 503 döndürdü. Yeniden açılan ekranlarda belge, mesaj ve ek görünmedi. Canlı yapılandırmada ClamAV bağlantısı yoktur. Sağlayıcının bu plan için tarama bağlantısı sunup sunmadığı teyit edilmedi. Yerel testte gerçek ClamAV ile temiz PDF kabul edildi ve zararsız test imzalı PDF reddedildi.
+4 Aralık 2026 tarihinde üç teslim hesabıyla HTTPS üzerinden giriş yapıldı. Canlı Öğrenci Evrakları ve Sohbet ekranlarına temiz sentetik PDF gönderildi. İki yükleme önce tarama bekliyor olarak listelendi. Tarama işçisi çalışınca iki dosya da HTTP 200 ile indirildi ve bayt özetleri yüklenen PDF ile eşleşti. SQL Server’da her iki dosyada temiz tarama sonucu ve tarama zamanı doğrulandı. Zararsız test imzalı dosyanın reddi yalıtılmış test VM’sinde gösterildi.

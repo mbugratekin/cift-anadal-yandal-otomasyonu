@@ -69,6 +69,7 @@ public sealed class EvrakOkumaServisi(AppDbContext db, UserManager<UygulamaKulla
         }
         var docsByPeriod = listDocuments.OrderBy(x => x.Dosya.YuklemeAni)
             .ToLookup(x => (x.ProgramId, x.DonemId), x => x.Dosya);
+        var taramalar = await BelgeDeposu.TaramaDurumlariAsync(db, listDocuments.Select(x => x.Dosya.DepolamaAnahtari), ct);
         var requests = await db.EkBelgeIstekleri.AsNoTracking()
             .Where(r => programIds.Contains(r.ProgramId) && periodIds.Contains(r.DonemId))
             .OrderBy(r => r.IstekAni)
@@ -98,7 +99,7 @@ public sealed class EvrakOkumaServisi(AppDbContext db, UserManager<UygulamaKulla
                     $"{TakvimYili(d)} {(d.Yariyil == AkademikYariyil.Guz ? "Güz" : "Bahar")}";
                 return new(program.Id, d?.Id, listId, program.Ad, label,
                     valid && (coordinator || student && program.AktifMi && listId is null),
-                    DosyaSatirlari(docs, lockedSeries))
+                    DosyaSatirlari(docs, lockedSeries, taramalar))
                 {
                     OgrenciNo = program.OgrenciNo, Inceleyebilir = coordinator, Istekler = requestsByPeriod[key].ToArray()
                 };
@@ -141,15 +142,19 @@ public sealed class EvrakOkumaServisi(AppDbContext db, UserManager<UygulamaKulla
 
     private static int TakvimYili(Donem d) => d.AkademikYilBaslangici + (d.Yariyil == AkademikYariyil.Bahar ? 1 : 0);
 
-    private static IReadOnlyList<EvrakDosyaModel> DosyaSatirlari(IReadOnlyList<Belge> docs, IReadOnlySet<Guid> lockedSeries) =>
-        docs.Select(b => new EvrakDosyaModel(b.Id, b.DosyaAdi ?? "Dosya", b.BoyutBayt,
-            b.IcerikDurumu switch
+    private static IReadOnlyList<EvrakDosyaModel> DosyaSatirlari(IReadOnlyList<Belge> docs, IReadOnlySet<Guid> lockedSeries,
+        IReadOnlyDictionary<string, BelgeTaramaDurumu> taramalar) =>
+        docs.Select(b =>
+        {
+            var tarama = BelgeDeposu.TaramaMesaji(b.DepolamaAnahtari, taramalar);
+            return new EvrakDosyaModel(b.Id, b.DosyaAdi ?? "Dosya", b.BoyutBayt,
+            tarama ?? (b.IcerikDurumu switch
             {
                 BelgeIcerikDurumu.Mevcut => b.Sha256 == null ? "Dosya doğrulanamıyor" : "Mevcut",
                 BelgeIcerikDurumu.Temizleniyor => "Kaldırma tamamlanmadı",
                 _ => "İçerik kaldırıldı"
-            },
-            Convert.ToBase64String(b.RowVersion), b.IcerikDurumu == BelgeIcerikDurumu.Mevcut && b.Sha256 != null, false)
+            }),
+            Convert.ToBase64String(b.RowVersion), tarama is null && b.IcerikDurumu == BelgeIcerikDurumu.Mevcut && b.Sha256 != null, false)
         {
             SeriId = b.KisiselBelgeSerisiId, IstekId = b.EkBelgeIstegiId, SurumNo = b.KisiselSurumNo,
             Tur = b.KisiselTur, Onay = b.OnayDurumu, Gerekce = b.KararGerekcesi,
@@ -157,5 +162,6 @@ public sealed class EvrakOkumaServisi(AppDbContext db, UserManager<UygulamaKulla
             YuklemeAni = b.YuklemeAni,
             GuncelMi = b.KisiselBelgeSerisiId is null || !docs.Any(newer =>
                 newer.KisiselBelgeSerisiId == b.KisiselBelgeSerisiId && newer.KisiselSurumNo > b.KisiselSurumNo)
+        };
         }).ToArray();
 }

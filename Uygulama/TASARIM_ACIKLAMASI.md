@@ -23,7 +23,7 @@ Geriye dönük giriş ekranı hem çok satırlı elle girişi hem de tarayıcıd
 
 - Oturum ve rol denetimleri sunucuda uygulanır. Oturum biletleri sunucuda `ITicketStore` (`BellekOturumDeposu`) üzerinden tekil anahtarla saklanır; normal çıkışta yalnız çıkış yapılan oturum sunucu tarafından geçersiz kılınır ve aynı hesabın diğer cihazlardaki etkin oturumları etkilenmez (parola değişimi gibi güvenlik damgası değişikliklerinde tüm oturumlar sonlanır). Öğrenciye özel kayıt ve indirmelerde sahiplik ve program kapsamı da denetlenir. Yetki reddi kullanıcıya erişim yanıtı verir.
 - Durum değiştiren MVC istekleri sahte istek önleme belirteciyle korunur. HTTPS, güvenli oturum çerezleri, hesap kilidi ve istek sınırları kullanılır.
-- Dosya adı, türü, boyutu ve içerik geçerliliği denetlenir. Yetkili indirme uygulama üzerinden yapılır. Staging ve Production'da ClamAV'dan temiz yanıt alınamayan yükleme kabul edilmez.
+- Dosya adı, türü, boyutu ve yapısı denetlenir. Yönetilen sunucuda ClamAV yükleme sırasında tarar. Paylaşımlı IIS için hazırlanan yöntemde dosya web kökü dışındaki özel depoda bekler. Yetkili tarama işçisi dosyayı HTTPS üzerinden alır ve özeti doğrulayarak kendi makinesindeki ClamAV ile tarar. Yüklenen dosya ancak olumlu tarama sonucu kaydedildikten sonra indirilir ve transkript koşulunda kullanılabilir. İşçi kapanırsa bekleyen dosyalar kapalı kalır.
 - Canlı hata yanıtlarında kullanıcıya genel açıklama verilir. Ayrıntılar sunucu günlüklerinde tutulur. Gizli yapılandırma, gerçek kişi verisi ve oturum anahtarları teslim kaynak paketinden ayrı tutulur.
 
 ## Doğrulama
@@ -36,10 +36,10 @@ Geriye dönük giriş ekranı hem çok satırlı elle girişi hem de tarayıcıd
 | --- | --- |
 | Yetki ve oturum | Sunucu rolü ve kayıt sahipliği denetleniyor. Sentetik öğrenci başka öğrencinin notuna ve sohbetine erişemedi. Bölüm başkanının yazma ve bekleyen not kuyruğuna erişim istekleri reddedildi. Çıkış yapılan oturum sunucuda kapandı ve aynı hesabın diğer oturumu çalışmayı sürdürdü. |
 | CSRF ve hesap koruması | Durum değiştiren istekler sahte istek önleme belirteciyle korunuyor. Önceki adayın yerel güvenlik koşusunda belirteç doğrulaması, hesap kilidi ve giriş hızı sınırı geçti. Son adayın kabulünde ortak ve kullanıcı bilgisi içeren parola örnekleri reddedildi. |
-| Dosya güvenliği | Son adayda bozuk ve sınır üstü dosya reddi, özel depolama ve tarama hizmetinden temiz yanıt alınamadığında güvenli ret doğrulandı. 1 Aralık yerel ClamAV provasında temiz PDF aynı baytlarla geri alındı ve zararsız özel imzayla işaretlenmiş PDF saklanmadı. |
+| Dosya güvenliği | 3 Aralık yerel ClamAV provasında belge deposu temiz PDF'yi kaydedip aynı baytlarla geri verdi. Zararsız test imzası içeren PDF saklanmadı. Bu prova belge deposunda yapıldı. Gerçek motorla evrak ve sohbet HTTP akışlarının doğrulama durumu Yerel Güvenlik Raporu'ndadır. |
 | Hassas veri ve hata yanıtı | Önceki adayın yerel güvenlik koşusunda hassas yapılandırma dosyaları erişime kapalı kaldı ve üretim hata yanıtlarında iç hata ayrıntıları görünmedi. Son adayın kabulünde büyük istek ve hız sınırı için kısa Türkçe yanıtlar doğrulandı. |
 
-Önceki adayın yerel güvenlik denetimi rol, oturum, sahte istek, dosya ve hata kontrollerini kapsadı. Çıkış sonrası oturum iptalini de doğrulayan bağımsız koşuda 24 kontrol geçti ve üretim alan adına ilişkin bir yapılandırma uyarısı kaldı. Son aday için yukarıdaki satırlar hangi kanıtın hangi sürümden geldiğini gösterir. Yayında kesin alan adıyla HTTPS, üç teslim hesabı, temiz dosya yükleme ve FORM01 indirme normal kullanıcı işlemleriyle doğrulanır.
+Önceki adayın yerel güvenlik denetiminde 24 kontrol geçti ve üretim alan adına ilişkin bir yapılandırma uyarısı kaldı. Test ortamı, sürüm ve OWASP karşılıkları `YEREL_GUVENLIK_RAPORU.md` dosyasında açıklanır. Canlı sitede yapılan normal kullanıcı provasının sonucu `CANLI_SUNUM.md` dosyasındadır.
 
 ## İlk GANO düşüşü için proje kabulü
 

@@ -12,7 +12,7 @@ public sealed record SohbetMesajModel(Guid Id, string Gonderen, string Metin, Da
     public bool SabitlendiMi { get; init; }
     public SohbetEkModel? Ek { get; init; }
 }
-public sealed record SohbetEkModel(Guid Id, string DosyaAdi, long BoyutBayt);
+public sealed record SohbetEkModel(Guid Id, string DosyaAdi, long BoyutBayt, string? TaramaDurumu = null);
 public sealed record SohbetPanelModel(Guid? OgrenciId, bool KoordinatorMi, int Sayfa, bool EskiSayfaVar,
     IReadOnlyList<SohbetOgrenciModel> Ogrenciler, IReadOnlyList<SohbetMesajModel> Mesajlar);
 public sealed class SohbetGonderModel

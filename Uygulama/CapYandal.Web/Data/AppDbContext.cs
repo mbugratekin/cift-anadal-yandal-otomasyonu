@@ -32,6 +32,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<DersDenemeSurumu> DersDenemeSurumleri => Set<DersDenemeSurumu>();
     public DbSet<EvrakGonderimi> EvrakGonderimleri => Set<EvrakGonderimi>();
     public DbSet<Belge> Belgeler => Set<Belge>();
+    public DbSet<BelgeTaramaKaydi> BelgeTaramaKayitlari => Set<BelgeTaramaKaydi>();
     public DbSet<KisiselBelgeSerisi> KisiselBelgeSerileri => Set<KisiselBelgeSerisi>();
     public DbSet<EkBelgeIstegi> EkBelgeIstekleri => Set<EkBelgeIstegi>();
     public DbSet<GenelBelgeTanimi> GenelBelgeTanimlari => Set<GenelBelgeTanimi>();
@@ -95,7 +96,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             .Any(x => x.State is EntityState.Modified or EntityState.Deleted))
             throw new InvalidOperationException("İşlem geçmişi değiştirilemez veya silinemez.");
         if (ChangeTracker.Entries<DegisiklikGecmisi>().Any(x => x.State == EntityState.Added && x.Entity.YapanKullaniciId is null &&
-            (x.Entity.VarlikTuru != "GuvenlikTalebi" || x.Entity.Islem is not ("GirisTalebi" or "ParolaSifirlamaTalebi"))))
+            (x.Entity.VarlikTuru, x.Entity.Islem) is not (("GuvenlikTalebi", "GirisTalebi") or
+                ("GuvenlikTalebi", "ParolaSifirlamaTalebi") or ("BelgeTaramaKaydi", "BelgeTaramasiTamamlandi"))))
             throw new InvalidOperationException("İş değişikliklerinde işlemi yapan kullanıcı zorunludur.");
         if (ChangeTracker.Entries<KisiselBelgeSerisi>().Any(e => e.State == EntityState.Modified &&
             e.Property(x => x.OgrenciKilidi).OriginalValue && !e.Property(x => x.OgrenciKilidi).CurrentValue))
@@ -129,6 +131,17 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
+        builder.Entity<BelgeTaramaKaydi>(entity =>
+        {
+            entity.ToTable("BelgeTaramaKayitlari", table =>
+                table.HasCheckConstraint("CK_BelgeTarama_Durum",
+                    "([Durum] = 0 AND [TaramaAni] IS NULL) OR ([Durum] IN (1, 2) AND [TaramaAni] IS NOT NULL)"));
+            entity.HasKey(x => x.Anahtar);
+            entity.Property(x => x.Anahtar).HasMaxLength(40);
+            entity.Property(x => x.Sha256).HasMaxLength(64);
+            entity.Property(x => x.IcerikTuru).HasMaxLength(120);
+            entity.HasIndex(x => new { x.Durum, x.KayitAni, x.Anahtar });
+        });
         builder.Entity<KaynakAnaDal>(e =>
         {
             e.ToTable("KaynakAnaDallar", t => t.HasCheckConstraint("CK_KaynakAnaDal_Tur", "[Tur] IN (1,2)"));

@@ -72,7 +72,7 @@ internal static class EvrakVeIletisimConfiguration
             {
                 table.HasTrigger("TR_DegisiklikGecmisi_Degismez");
                 table.UseSqlOutputClause(false);
-                table.HasCheckConstraint("CK_Denetim_Aktor", "[YapanKullaniciId] IS NOT NULL OR ([VarlikTuru] = N'GuvenlikTalebi' AND [Islem] IN (N'GirisTalebi', N'ParolaSifirlamaTalebi'))");
+                table.HasCheckConstraint("CK_Denetim_Aktor", "[YapanKullaniciId] IS NOT NULL OR ([VarlikTuru] = N'GuvenlikTalebi' AND [Islem] IN (N'GirisTalebi', N'ParolaSifirlamaTalebi')) OR ([VarlikTuru] = N'BelgeTaramaKaydi' AND [Islem] = N'BelgeTaramasiTamamlandi')");
             });
             entity.Property(entry => entry.VarlikTuru).HasMaxLength(80).IsRequired();
             entity.Property(entry => entry.VarlikAnahtari).HasMaxLength(200).IsRequired();

@@ -14,8 +14,8 @@ Bu uygulama, Bilgisayar Mühendisliği bölümüne kabul edilmiş ÇAP ve Yan Da
 
 ## Doğrulama
 
-Ağ bağlantısı kapalı Windows Server sanal makinesinde Release derlemesi 0 uyarı ve 0 hatayla tamamlandı. Sentetik verilerle yapılan 49 kabul testi geçti. Koordinatör, öğrenci ve bölüm başkanı akışları ayrıca tarayıcıda denendi. Son sürümün belge deposu gerçek yerel ClamAV ile sınandı. Temiz PDF kaydedilip geri okundu ve zararsız test imzası içeren PDF reddedildi.
+Ağ bağlantısı kapalı Windows Server sanal makinesinde Release derlemesi 0 uyarı ve 0 hatayla tamamlandı. Sentetik verilerle 53 kabul testi ve ayrı yerel CSV koşusunda 13 vaka geçti. Tarama işçisiyle yapılan HTTP kabulünde temiz PDF aynı baytlarla indirildi ve zararsız test imzası içeren sohbet eki gerçek ClamAV tarafından reddedildi.
 
 Sunumda Yan Dal için lisans kataloğundaki derslerden oluşturulan 62 AKTS’lik örnek havuz kullanılır. Derslerin eklenmesi ve çıkarılması koordinatör ekranında gösterilir. Örnek liste `YAN_DAL_ORNEK_DERS_LISTESI.md` dosyasında yer alır.
 
-Canlı uygulama, üç teslim hesabıyla HTTPS üzerinden doğrulandı. Adres ve gösterim kapsamı [Canlı Sunum](CANLI_SUNUM.md) dosyasında. Canlıda temiz PDF yükleme ve mesaj eki denemeleri HTTP 503 döndürdü. Dosyalar ve ekli mesaj kaydedilmedi. Gerçek tarama motoruyla belge akışı yerelde doğrulandı. Kurumsal e-posta gönderimi kapalıdır.
+Canlı uygulama üç teslim hesabıyla HTTPS üzerinden doğrulandı. Temiz sentetik evrak ile sohbet eki taramayı bekledi, ClamAV ile tarandı ve aynı SHA-256 özetiyle indirildi. FORM01 geçerli Word dosyası olarak indi. Dosya taramasının çalışma koşulları [Canlı Sunum](CANLI_SUNUM.md) dosyasında yer alır. Kurumsal e-posta gönderimi kapalıdır.

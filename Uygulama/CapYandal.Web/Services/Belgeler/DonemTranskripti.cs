@@ -16,6 +16,9 @@ public static class DonemTranskripti
         db.Belgeler.Where(b => b.Kapsam == BelgeKapsami.Kisisel &&
             b.KisiselTur == KisiselBelgeTuru.CapYanDalTranskripti && b.KisiselBelgeSerisiId != null &&
             b.IcerikDurumu == BelgeIcerikDurumu.Mevcut && b.DepolamaAnahtari != null && b.Sha256 != null &&
+            (!b.DepolamaAnahtari.StartsWith(BelgeDeposu.KarantinaOneki) ||
+                db.BelgeTaramaKayitlari.Any(t => t.Anahtar == b.DepolamaAnahtari && t.Sha256 == b.Sha256 &&
+                    t.Durum == BelgeTaramaDurumu.Temiz)) &&
             (b.OnayDurumu == BelgeOnayDurumu.OnayBekliyor || b.OnayDurumu == BelgeOnayDurumu.Onaylandi) &&
             !db.Belgeler.Any(newer => newer.KisiselBelgeSerisiId == b.KisiselBelgeSerisiId &&
                 newer.KisiselSurumNo > b.KisiselSurumNo));

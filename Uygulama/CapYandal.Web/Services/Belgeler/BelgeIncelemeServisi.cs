@@ -62,6 +62,10 @@ public sealed class BelgeIncelemeServisi(AppDbContext db, UserManager<UygulamaKu
             if (document.ProgramId != model.ProgramId || document.Kapsam != BelgeKapsami.Kisisel) return BelgeIncelemeSonucu.IzinYok;
             if (!document.RowVersion.SequenceEqual(model.Surum) || document.OnayDurumu == model.Karar) return BelgeIncelemeSonucu.Cakisma;
             if (document.IcerikDurumu != BelgeIcerikDurumu.Mevcut || document.Sha256 is null || document.DepolamaAnahtari is null) return BelgeIncelemeSonucu.Gecersiz;
+            if (document.DepolamaAnahtari.StartsWith(BelgeDeposu.KarantinaOneki, StringComparison.Ordinal) &&
+                !await db.BelgeTaramaKayitlari.AnyAsync(t => t.Anahtar == document.DepolamaAnahtari &&
+                    t.Sha256 == document.Sha256 && t.Durum == BelgeTaramaDurumu.Temiz, ct))
+                return BelgeIncelemeSonucu.Gecersiz;
             if (document.OnayDurumu is not { } current || !OnayGecisKurali.KararGecerli(
                 (KayitOnayDurumu)(int)current, (KayitOnayDurumu)(int)model.Karar!.Value, model.Gerekce)) return BelgeIncelemeSonucu.Gecersiz;
             var before = BelgeDegeri(document);

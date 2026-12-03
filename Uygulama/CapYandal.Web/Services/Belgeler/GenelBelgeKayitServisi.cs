@@ -100,6 +100,7 @@ public sealed class GenelBelgeKayitServisi(AppDbContext db, UserManager<Uygulama
                     DosyaAdi = file!.FileName, IcerikTuru = stored.Mime, BoyutBayt = stored.Boyut,
                     DepolamaAnahtari = stored.Anahtar, IcerikDurumu = BelgeIcerikDurumu.Mevcut
                 };
+                stored.TaramaKaydiEkle(db, belge.YuklemeAni);
                 var audit = new DegisiklikGecmisi
                 {
                     Id = Guid.NewGuid(), VarlikTuru = nameof(GenelBelgeTanimi), VarlikAnahtari = definition.Id.ToString(),

@@ -198,6 +198,7 @@ public sealed class EvrakKayitServisi(AppDbContext db,UserManager<UygulamaKullan
             IcerikDurumu=BelgeIcerikDurumu.Mevcut};
         if(submission is not null) db.EvrakGonderimleri.Add(submission);
         db.Belgeler.Add(document);
+        stored.TaramaKaydiEkle(db, document.YuklemeAni);
         db.DegisiklikGecmisi.Add(new() {Id=Guid.NewGuid(),VarlikTuru="Belge",VarlikAnahtari=document.Id.ToString(),Islem="KisiselEvrakGonder",
             YapanKullaniciId=actorId,IslemAni=document.YuklemeAni,YeniDeger=JsonSerializer.Serialize(new {ProgramId=programId,DonemId=periodId,BelgeId=document.Id,document.KisiselBelgeSerisiId,document.KisiselSurumNo,document.KisiselTur,document.OnayDurumu,document.EkBelgeIstegiId,YenilemeGerekcesi=yenilemeGerekcesi?.Trim()})});
         if(request is not null) {

@@ -1,6 +1,6 @@
 # Sunum Notu ve Resmî Belge – Uygulama Karşılaştırması
 
-Bu belge, Selçuk Üniversitesi Teknoloji Fakültesi Bilgisayar Mühendisliği Bölümü ÇAP ve Yan Dal öğrenci takip sisteminin teslim sunumunda kullanılacak özet akışı, resmî yönetmelik/yönerge eşleştirmesini ve kurul/koordinatörlük tarafından resmen teyit edilmesi gereken açık akademik noktaları içerir.
+Bu belge teslimde kullanılan akademik kararları, dayanaklarını ve gerçek öğrenci kayıtlarına geçilmeden önce bölümle teyit edilecek başlıkları içerir.
 
 ## 1. Resmî Belgelerdeki Sayısal Eşikler ve Uygulamadaki Karşılıkları
 
@@ -17,14 +17,20 @@ Uygulama iş kuralları sayısal eşikleri kod içine sabitlemez; koordinatör t
 | **EEM -> Bilgisayar ÇAP Protokolü** | Kasım 2026 protokolü toplam **135 AKTS** ve 11 dipnot içerir; 4 ve 5 numaralı dipnotlar aynı 5. yarıyıl teknik seçmeli yuvasına bağlanır. | `ProtokolKatalogu` içinde `eem-bilgisayar-20261104` birincil şablon olarak bulunur; 4–5 çakışması tespit edildiğinde koordinatör incelemesi istenir. | **Kasım formu ve mevcut yorum proje kapsamında kabul edildi** |
 | **Makine -> Bilgisayar ÇAP Protokolü** | Haziran 2026 protokolü **171 AKTS** ve 2 dipnot içerir; dipnotlar ilgili dersin Bilgisayar Mühendisliği'nde o dönem açılması şartını taşır. | `makine-bilgisayar-20260604` şablonunda dipnotlar `AcilisDogrulamasiGerekli = true` bayrağıyla işaretlenir; inceleme uyarısı üretilir. | **Açık Akademik Teyit #3** |
 
-## 2. Akademik Teyitler ve Projede Esas Alınan Belgeler
+## 2. Teslimde Uygulanan Akademik Kararlar
+
+- **ÇAP devam koşulu.** Başlangıç alt eşiği 2,50 olarak korunur. Koordinatör yeni bir kural sürümünde eşiği değiştirebilir veya boş bırakabilir. Geçmiş sonuçlar kendi sürümleriyle saklanır. Sistem uyarı üretir ve karar koordinatörde kalır.
+- **Makine → Bilgisayar protokolü.** Haziran 2026 şablonu mevcut ve geçmiş kayıtlar için hazırdır. Birinci ve ikinci dipnotta ilgili dersin o dönem açılması onay gerekçesiyle doğrulanır.
+- **Yan Dal örnek havuzu.** Lisans kataloğundan derlenen 15 ders ve 62 AKTS’lik liste sentetik sunumda kullanılır. Katalog koordinatörce düzenlenebilir. Öğrenciye uygulanacak imzalı protokol, en az 6 ders ve en az 30 AKTS içerecek şekilde öğrenciye özel kaydedilir.
+
+## 3. Gerçek Kayıtlara Geçmeden Önce Bölüm Teyidi
 
 1. **ÇAP 2,50 Alt Sınır Yorumu:** Selçuk ÇAP Yönergesi m.9/1-e'deki "bir defaya mahsus 2,50'nin altına düşebilir" ifadesi ile YÖK Yönetmeliği m.17/4'teki "bir defaya mahsus 65'e kadar düşebilir" hükmü arasında ilk düşük dönem alt sınırı açısından uygulama farkı bulunup bulunmadığı Bölüm/Fakülte komisyonunca teyit edilmelidir. Mevcut sistem varsayımı olan `2,50` alt sınırı kurumsal yorum teyidi yerine geçmez.
 2. **EEM Kasım 2026 Protokolü:** Projede güncel kaynak olarak Kasım formu ve 4–5 numaralı dipnotların mevcut uygulama yorumu esas alınır. İki dipnot aynı teknik seçmeli yükümlülüğüne ikinci kez sayılmaz. Uygulama birlikte kullanım için mevcut koordinatör incelemesini korur.
 3. **Makine Haziran 2026 Protokolünün Güncelliği ve Açılış Doğrulaması:** `Protokol - Makineden Bilgisayara - Haziran 2026.pdf` belgesinin yürürlükteki güncel protokol olup olmadığı ile 1–2 numaralı dipnotlardaki "Bilgisayar Mühendisliğinde dersin o dönem açılması" şartının dönem başı açılan ders listesiyle nasıl doğrulanacağı teyit edilmelidir.
 4. **Onaylı Yan Dal Ders Havuzu:** `Yan Dal Kabul ve Ders Protokolu ile Ders Kayit Formu - Agustos 2026.pdf` boş şablon olduğundan, Bilgisayar Mühendisliği Bölümü için Kurul/Senato onaylı en az 60 AKTS'lik resmî Yan Dal ders havuzu henüz teslim belgeleri arasında yoktur. Sunum veya yerel testlerde kullanılan Yan Dal ders listeleri **yalnızca sentetik gösterim verisidir**; onaylı kurum havuzu gelene kadar bireysel protokol girişiyle ilerlenir.
 
-## 3. Önerilen Sunum Akışı (10–15 Dakika)
+## 4. Önerilen Sunum Akışı (10–15 Dakika)
 
 1. **Kabul ve Geriye Dönük Aktarım (Koordinatör):** Sentetik öğrenci kaydının kabul dönemini ve protokolünü açın. Geriye dönük ders/not aktarımında örnek UTF-8 CSV şablonunu indirin, hatalı CSV'de kısmi kayıt yapılmadığını gösterin, ardından geçerli CSV önizlemesini tabloya aktarıp gerekçeyle kaydedin.
 2. **Ders Seçimi, Belge Yükleme ve Onay Kilidi (Öğrenci -> Koordinatör):** Öğrenci oturumunda zorunlu/seçmeli ders seçimini, dönem sonu belge eklemeyi ve onaya göndermeyi gösterin. Koordinatör olarak ders listesini ve belgeyi onaylayın; öğrencide düzenleme alanlarının kilitlendiğini doğrulayın.

@@ -1,12 +1,15 @@
 using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
+using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using CapYandal.Tarama;
 using CapYandal.Web.Data;
 using CapYandal.Web.Data.Entities;
 using CapYandal.Web.Models;
 using CapYandal.Web.Security;
+using CapYandal.Web.Services.Belgeler;
 using CapYandal.Web.Services.DersKaydi;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Identity;
@@ -17,6 +20,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
 namespace CapYandal.Tests;
@@ -74,6 +78,82 @@ public sealed class NihaiKapanisSqlFixture : IAsyncLifetime
 [Collection("Nihai kapanış yalıtılmış SQL")]
 public sealed class NihaiKapanisKabulTests(NihaiKapanisSqlFixture fixture)
 {
+    [YalitilmisSqlFact]
+    public async Task EvrakVeSohbetEkiTaranmadanIndirilmezSonucAnahtarVeOzeteBaglidir()
+    {
+        var anahtar = RandomNumberGenerator.GetBytes(32);
+        var anahtarOzeti = Convert.ToHexString(SHA256.HashData(anahtar));
+        await using var temel = FabrikaOlustur();
+        await using var uygulama = temel.WithWebHostBuilder(b =>
+        {
+            b.UseSetting("ConnectionStrings:CapYandal", fixture.Baglanti);
+            b.UseSetting("BelgeTaramasi:IsciAnahtariSha256", anahtarOzeti);
+        });
+        const string parola = "Kabul#2026!Qx";
+        var veri = await TemelVerileriHazirlaAsync(uygulama, parola);
+        using var ogrenci = await OturumAcAsync(uygulama, "920000101", parola);
+        using var baskan = await OturumAcAsync(uygulama, "kapanis.baskan", parola);
+        using var isci = uygulama.CreateClient(new() { BaseAddress = new Uri("https://localhost"), HandleCookies = false });
+        isci.DefaultRequestHeaders.Add("X-Tarama-Anahtari", Convert.ToHexString(anahtar));
+
+        var dosya = SonKopyaBelgeTests.GecerliOrnekPdf();
+        var gercekTaramaPortu = Environment.GetEnvironmentVariable("CAPYANDAL_CLAM_KONTROL_PORT");
+        var isaretliDosya = gercekTaramaPortu is null ? dosya :
+            SonKopyaBelgeTests.GecerliOrnekPdf("CAPYANDAL_SENTETIK_TARAMA_KABUL_20261201");
+        var evrak = await EvrakYukleVeIdOkuAsync(uygulama, ogrenci, veri.ProgAId, veri.Donem2Id,
+            veri.Donem2Yil, veri.Donem2Yariyil, 5);
+        var mesaj = Guid.NewGuid();
+        using var chatForm = new MultipartFormDataContent
+        {
+            { new StringContent(mesaj.ToString()), "IstekId" },
+            { new StringContent(veri.UserAId.ToString()), "OgrenciId" },
+            { new StringContent("Tarama kuyruğu kabul provası"), "Metin" },
+            { new StringContent(Token(await ogrenci.GetStringAsync("/Panel/Sohbet"))), "__RequestVerificationToken" },
+            { new ByteArrayContent(isaretliDosya), "Ek", "sentetik-sohbet.pdf" }
+        };
+        Assert.Equal(HttpStatusCode.Redirect, (await ogrenci.PostAsync("/Sohbet/Gonder", chatForm)).StatusCode);
+        using var scope = uygulama.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var belge = await db.Belgeler.AsNoTracking().SingleAsync(x => x.Id == evrak);
+        var ek = await db.SohbetMesajEkleri.AsNoTracking().SingleAsync(x => x.SohbetMesajiId == mesaj);
+        var evrakIndir = $"/kisisel-belgeler/{belge.Id:D}/indir";
+        var ekIndir = $"/Sohbet/Ek/{ek.Id:D}";
+        Assert.Equal(HttpStatusCode.NotFound, (await ogrenci.GetAsync(evrakIndir)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await baskan.GetAsync(evrakIndir)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await ogrenci.GetAsync(ekIndir)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await ogrenci.GetAsync("/api/ic-tarama/bekleyen")).StatusCode);
+        Assert.Contains("Güvenlik taraması bekleniyor", System.Net.WebUtility.HtmlDecode(await ogrenci.GetStringAsync("/Panel/Sohbet")));
+
+        var indirilenEvrak = await isci.GetByteArrayAsync($"/api/ic-tarama/dosya/{belge.DepolamaAnahtari}");
+        var indirilenEk = await isci.GetByteArrayAsync($"/api/ic-tarama/dosya/{ek.DepolamaAnahtari}");
+        Assert.Equal(dosya, indirilenEvrak);
+        Assert.Equal(isaretliDosya, indirilenEk);
+        const string sonucYolu = "/api/ic-tarama/sonuc";
+        using var yanlisOzet = await isci.PostAsJsonAsync(sonucYolu, new
+        { Anahtar = belge.DepolamaAnahtari, Sha256 = new string('0', 64), TemizMi = true });
+        Assert.Equal(HttpStatusCode.Conflict, yanlisOzet.StatusCode);
+        if (gercekTaramaPortu is not null)
+        {
+            var tarayici = new YerelClamAvTaramasi(int.Parse(gercekTaramaPortu), NullLogger<YerelClamAvTaramasi>.Instance);
+            using var gunluk = new StringWriter(CultureInfo.InvariantCulture);
+            using var taramaIscisi = new TaramaIscisi(isci, tarayici, gunluk);
+            await taramaIscisi.KuyruguIsleAsync(CancellationToken.None);
+            Assert.Empty(gunluk.ToString());
+        }
+        else
+        {
+            Assert.Equal(HttpStatusCode.NoContent, (await isci.PostAsJsonAsync(sonucYolu, new
+            { Anahtar = belge.DepolamaAnahtari, belge.Sha256, TemizMi = true })).StatusCode);
+            Assert.Equal(HttpStatusCode.NoContent, (await isci.PostAsJsonAsync(sonucYolu, new
+            { Anahtar = ek.DepolamaAnahtari, ek.Sha256, TemizMi = false })).StatusCode);
+        }
+        Assert.Equal(dosya, await ogrenci.GetByteArrayAsync(evrakIndir));
+        Assert.Equal(HttpStatusCode.NotFound, (await ogrenci.GetAsync(ekIndir)).StatusCode);
+        Assert.False(File.Exists(Path.Combine(fixture.DepoYolu, "GenelBelgeler", "Karantina", ek.DepolamaAnahtari)));
+        Assert.Equal(BelgeTaramaDurumu.Reddedildi, await db.BelgeTaramaKayitlari
+            .Where(t => t.Anahtar == ek.DepolamaAnahtari).Select(t => t.Durum).SingleAsync());
+    }
+
     [YalitilmisSqlFact]
     public async Task EkranYamasi_RolVeBosDurumVeTekBaslikKurallariniDogrular()
     {

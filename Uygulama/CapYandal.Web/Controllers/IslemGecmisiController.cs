@@ -69,7 +69,9 @@ public sealed class IslemGecmisiController(AppDbContext db, PanelModelServisi pa
             join actor in db.Users.AsNoTracking() on row.YapanKullaniciId equals (Guid?)actor.Id into actors
             from user in actors.DefaultIfEmpty()
             orderby row.IslemAni descending, row.Id descending
-            select new { Kayit = row, Yapan = user == null ? "Kimlik doğrulanmamış" : ((user.Ad ?? "") + " " + (user.Soyad ?? "")).Trim() };
+            select new { Kayit = row, Yapan = user == null
+                ? row.VarlikTuru == "BelgeTaramaKaydi" ? "Belge güvenlik taraması" : "Kimlik doğrulanmamış"
+                : ((user.Ad ?? "") + " " + (user.Soyad ?? "")).Trim() };
         var total = await query.CountAsync(ct);
         var pages = Math.Max(1, (int)Math.Ceiling(total / (double)DenetimSayfaModeli.SayfaBoyutu));
         if (sayfa >= pages) return BadRequest("Geçerli bir geçmiş sayfası seçin.");
